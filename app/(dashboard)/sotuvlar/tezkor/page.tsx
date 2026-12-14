@@ -1,0 +1,298 @@
+'use client'
+
+// Tezkor sotuv (Dilbah: Быстрая продажа) — a multi-line sale document built
+// like the kirim document: date, warehouse, customer, product lines (qty and
+// a price filled from the customer's price list, else the sale price), one
+// payment method. Products already added leave the picker. Saves through
+// create_manual_sale only (same stock / price-floor / nasiya rules as POS).
+
+import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ArrowLeft, Loader2, Plus, X } from 'lucide-react'
+import { toast } from '@/lib/toast'
+import { createClient } from '@/lib/supabase/client'
+import { fetchAllRows } from '@/lib/supabase/helpers'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { useCurrency } from '@/lib/currency/CurrencyContext'
+import { useProductUnits } from '@/lib/useProductUnits'
+import { isFractionalUnit } from '@/lib/units'
+import { cleanQtyInput, parseQty, roundQty } from '@/lib/qty'
+import { localYmd } from '@/lib/utils/date'
+import { cn } from '@/lib/utils'
+import { untypedRpc } from '@/lib/approvals'
+import { MANUAL_SALE_RPC, manualSaleError, parseManualSaleResult, type ManualSalePayload } from '@/lib/manual-sale'
+import { computeListPrice, mapPriceList, type PriceList, type PriceListRow } from '@/lib/price-lists'
+import { SearchSelect } from '@/components/ui/SearchSelect'
+import { NumberInput } from '@/components/ui/NumberInput'
+import { DateInput } from '@/components/ui/date-input'
+
+const fieldCls = 'h-9 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-gray-100 outline-none focus:border-gray-400 dark:focus:border-gray-500 transition-colors'
+const labelCls = 'mb-1 block text-[13px] font-medium text-gray-700 dark:text-gray-300'
+const cardCls = 'rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm'
+
+/** One sellable variant row (product_sizes) in a warehouse. */
+interface Variant {
+  id: string; productId: string; name: string; category: string; size: string; color: string
+  stock: number; selling: number; purchase: number; warehouseId: string | null
+}
+interface Line { variantId: string; qty: string; price: string }
+type Method = 'cash' | 'card' | 'transfer' | 'debt'
+
+const num = (v: string) => {
+  const n = Number(v.replace(/\s/g, '').replace(',', '.'))
+  return Number.isFinite(n) ? n : 0
+}
+const r2 = (n: number) => Math.round(n * 100) / 100
+
+export default function QuickSalePage() {
+  const { t } = useLanguage()
+  const { formatPrice } = useCurrency()
+  const router = useRouter()
+  const { unitOf, labelOf } = useProductUnits()
+
+  const [variants, setVariants] = useState<Variant[]>([])
+  const [warehouses, setWarehouses] = useState<{ id: string; name: string; branch_id: string | null }[]>([])
+  const [customers, setCustomers] = useState<{ id: string; name: string; phone: string; priceListId: string | null }[]>([])
+  const [lists, setLists] = useState<PriceList[]>([])
+  const [overrides, setOverrides] = useState<Map<string, number>>(new Map())
+  const [productPrices, setProductPrices] = useState<Map<string, number>>(new Map())
+  const [date, setDate] = useState('')
+  const [warehouseId, setWarehouseId] = useState('')
+  // Walk-in, cash: no customer / payment pickers on the quick sale.
+  const customerId = ''
+  const method: Method = 'cash'
+  const [note, setNote] = useState('')
+  const [lines, setLines] = useState<Line[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    setDate(localYmd())
+    const supabase = createClient()
+    Promise.all([
+      fetchAllRows<{ id: string; product_id: string; size: string; color: string | null; stock: number; selling_price: number | null; purchase_price: number | null; warehouse_id: string | null }>((from, to) =>
+        supabase.from('product_sizes').select('id, product_id, size, color, stock, selling_price, purchase_price, warehouse_id').gt('stock', 0).order('id').range(from, to)),
+      fetchAllRows<{ id: string; name: string; category: string | null; price: number; status: string }>((from, to) =>
+        supabase.from('products').select('id, name, category, price, status').order('name').order('id').range(from, to)),
+      supabase.from('warehouses').select('id, name, branch_id').order('name'),
+      fetchAllRows<{ id: string; full_name: string; phone: string | null; price_list_id: string | null }>((from, to) =>
+        supabase.from('customers').select('id, full_name, phone, price_list_id').order('full_name').order('id').range(from, to)),
+      supabase.from('price_lists').select('id, name, base, adjust_percent, rounding, is_active'),
+      fetchAllRows<{ price_list_id: string; product_size_id: string; price: number }>((from, to) =>
+        supabase.from('price_list_items').select('price_list_id, product_size_id, price').order('product_size_id').range(from, to)),
+      fetchAllRows<{ price_list_id: string; product_id: string; price: number }>((from, to) =>
+        supabase.from('price_list_product_prices').select('price_list_id, product_id, price').order('product_id').range(from, to)),
+    ]).then(([ps, pr, wh, cu, pl, pli, ppp]) => {
+      const prod = new Map(pr.data.map(p => [p.id, p]))
+      setVariants(ps.data.flatMap(v => {
+        const p = prod.get(v.product_id)
+        if (!p || p.status !== 'active') return []
+        return [{
+          id: v.id, productId: v.product_id, name: p.name, category: p.category ?? '', size: v.size, color: v.color ?? '',
+          stock: Number(v.stock), selling: Number(v.selling_price) > 0 ? Number(v.selling_price) : Number(p.price),
+          purchase: Number(v.purchase_price ?? 0), warehouseId: v.warehouse_id,
+        }]
+      }))
+      const whs = wh.data ?? []
+      setWarehouses(whs)
+      if (whs.length === 1) setWarehouseId(whs[0].id)
+      setCustomers(cu.data.map(c => ({ id: c.id, name: c.full_name, phone: c.phone ?? '', priceListId: c.price_list_id })))
+      setLists(((pl.data ?? []) as PriceListRow[]).map(mapPriceList))
+      setOverrides(new Map(pli.data.map(i => [`${i.price_list_id}|${i.product_size_id}`, Number(i.price)])))
+      setProductPrices(new Map(ppp.data.map(i => [`${i.price_list_id}|${i.product_id}`, Number(i.price)])))
+      setLoading(false)
+    })
+  }, [])
+
+  const customer = customers.find(c => c.id === customerId) ?? null
+  const customerList = customer?.priceListId ? lists.find(l => l.id === customer.priceListId && l.isActive) ?? null : null
+
+  /** Same order as price_list_price(): variant override -> product price -> base +- %; no list = sale price. */
+  const priceOf = (v: Variant): number => (customerList
+    ? computeListPrice(customerList, v.selling, v.purchase,
+      overrides.get(`${customerList.id}|${v.id}`) ?? productPrices.get(`${customerList.id}|${v.productId}`))
+    : v.selling)
+
+  // A customer chosen later re-prices the lines still on the automatic price.
+  const [pricedFor, setPricedFor] = useState('')
+  useEffect(() => {
+    if (pricedFor === customerId) return
+    setLines(prev => prev.map(l => {
+      const v = variants.find(x => x.id === l.variantId)
+      return v ? { ...l, price: String(priceOf(v)) } : l
+    }))
+    setPricedFor(customerId)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customerId])
+
+  const used = useMemo(() => new Set(lines.map(l => l.variantId)), [lines])
+  const here = useMemo(() => variants.filter(v => !warehouseId || v.warehouseId === warehouseId), [variants, warehouseId])
+  const variantById = useMemo(() => new Map(variants.map(v => [v.id, v])), [variants])
+  // Products already in the document leave the picker.
+  const options = useMemo(() => here.filter(v => !used.has(v.id)).map(v => ({
+    value: v.id,
+    label: [v.name, v.size && v.size !== '-' ? v.size : '', v.color].filter(Boolean).join(' · '),
+    sublabel: `${t('production.common.stockLeft')}: ${roundQty(v.stock)} · ${formatPrice(priceOf(v))}`,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  })), [here, used, customerList, t, formatPrice])
+
+  function addVariant(id: string) {
+    const v = variantById.get(id)
+    if (v && !used.has(id)) setLines(prev => [...prev, { variantId: id, qty: '', price: String(priceOf(v)) }])
+  }
+  const setLine = (id: string, patch: Partial<Line>) => setLines(prev => prev.map(l => (l.variantId === id ? { ...l, ...patch } : l)))
+
+  const computed = lines.map(l => {
+    const v = variantById.get(l.variantId)
+    const qty = roundQty(parseQty(l.qty) || 0)
+    const price = num(l.price)
+    return { ...l, v, qtyNum: qty, priceNum: price, total: r2(qty * price), over: !!v && qty > v.stock }
+  })
+  const filled = computed.filter(c => c.qtyNum > 0)
+  const total = r2(filled.reduce((s, c) => s + c.total, 0))
+  const blocked = filled.some(c => c.over || !(c.priceNum >= 0))
+  const needCustomer = false
+  const canSave = !!warehouseId && filled.length > 0 && !blocked && !needCustomer && !saving
+
+  async function save() {
+    if (!canSave) { toast.error(needCustomer ? t('prodDilbah.debtNeedsCustomer') : t('kirim.toasts.requiredError')); return }
+    const wh = warehouses.find(w => w.id === warehouseId)
+    const payment = { cash: 0, card: 0, transfer: 0, debt: 0, [method]: total }
+    const payload: ManualSalePayload = {
+      sale_date: new Date(`${date}T${new Date().toTimeString().slice(0, 5)}:00`).toISOString(),
+      branch_id: wh?.branch_id ?? null,
+      customer_id: customerId || null,
+      items: filled.map(c => ({ product_size_id: c.variantId, quantity: c.qtyNum, price: r2(c.priceNum), discount_pct: 0 })),
+      discount_amount: 0,
+      payment,
+      note: note.trim() || null,
+    }
+    setSaving(true)
+    const { data, error } = await untypedRpc(createClient(), MANUAL_SALE_RPC, { p_data: payload })
+    setSaving(false)
+    if (error) {
+      const e = manualSaleError(error)
+      const name = e.productSizeId ? variantById.get(e.productSizeId)?.name : null
+      toast.error(name ? `${t(e.key)}: ${name}` : t(e.key))
+      return
+    }
+    const res = parseManualSaleResult(data)
+    toast.success(`${t('prodDilbah.quickSaleSaved')}${res.number ? ` №${res.number}` : ''}: ${formatPrice(total)}`)
+    router.push('/sotuvlar')
+  }
+
+  return (
+    <div className="space-y-5">
+      <Link href="/sotuvlar" className="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+        <ArrowLeft className="h-4 w-4" /> {t('sidebar.sales')}
+      </Link>
+      <h1 className="sr-only">{t('prodDilbah.quickSale')}</h1>
+
+      <div className={cn(cardCls, 'grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-6')}>
+        <label className="block">
+          <span className={labelCls}>{t('production.common.date')}</span>
+          <DateInput value={date} max={localYmd()} onChange={e => setDate(e.target.value)} className={fieldCls} />
+        </label>
+        <label className="block">
+          <span className={labelCls}>{t('production.common.warehouse')} *</span>
+          <select value={warehouseId} onChange={e => { setWarehouseId(e.target.value); setLines([]) }} className={fieldCls}>
+            <option value="">{t('production.common.selectWarehouse')}</option>
+            {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <div className={cn(cardCls, 'overflow-hidden')}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 px-4 py-3">
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('production.receipts.items')} <span className="font-normal text-gray-400">({lines.length})</span></h2>
+          <div className="w-full sm:w-96">
+            {warehouseId
+              ? <SearchSelect options={options} value="" onChange={addVariant} placeholder={loading ? '…' : t('production.receipts.addItem')} />
+              : <p className="text-sm text-gray-400 dark:text-gray-500">{t('production.common.chooseWarehouseFirst')}</p>}
+          </div>
+        </div>
+        {computed.length === 0 ? (
+          <div className="flex h-32 items-center justify-center text-sm text-gray-400 dark:text-gray-500">
+            {loading ? <Loader2 className="h-5 w-5 animate-spin text-gray-400" /> : t('production.receipts.noItems')}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 dark:border-gray-800 text-gray-500 dark:text-gray-400">
+                  <th className="px-4 py-2.5 text-left font-medium">{t('production.common.item')}</th>
+                  <th className="px-4 py-2.5 text-right font-medium">{t('production.common.stockLeft')}</th>
+                  <th className="px-4 py-2.5 text-right font-medium w-36">{t('production.common.qty')}</th>
+                  <th className="px-4 py-2.5 text-right font-medium w-40">{t('production.common.price')}</th>
+                  <th className="px-4 py-2.5 text-right font-medium">{t('production.common.total')}</th>
+                  <th className="w-10 px-4 py-2.5" />
+                </tr>
+              </thead>
+              <tbody>
+                {computed.map((c, i) => {
+                  const unit = c.v ? unitOf(c.v.productId) : 'dona'
+                  return (
+                    <tr key={c.variantId} className="border-b border-gray-50 dark:border-gray-800/60 last:border-0">
+                      <td className="px-4 py-2">
+                        <p className="text-gray-900 dark:text-gray-100">{c.v?.name ?? '—'}</p>
+                        <p className="text-[12px] text-gray-400 dark:text-gray-500">
+                          {[c.v?.category, c.v && c.v.size !== '-' ? c.v.size : '', c.v?.color, c.v ? labelOf(c.v.productId) : ''].filter(Boolean).join(' · ')}
+                        </p>
+                      </td>
+                      <td className={cn('px-4 py-2 text-right tabular-nums whitespace-nowrap', c.over ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>
+                        {roundQty(c.v?.stock ?? 0)}
+                      </td>
+                      <td className="px-4 py-2">
+                        <NumberInput
+                          autoFocus={i === computed.length - 1 && c.qty === ''}
+                          inputMode="decimal"
+                          value={c.qty}
+                          onChange={e => setLine(c.variantId, { qty: isFractionalUnit(unit) ? cleanQtyInput(e.target.value) : e.target.value.replace(/\D/g, '') })}
+                          placeholder="0"
+                          className={cn(fieldCls, 'h-8 text-right tabular-nums', c.over && 'border-red-300 dark:border-red-800')}
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <NumberInput inputMode="decimal" value={c.price} onChange={e => setLine(c.variantId, { price: e.target.value })} placeholder="0"
+                          className={cn(fieldCls, 'h-8 text-right tabular-nums')} />
+                      </td>
+                      <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap font-medium text-gray-900 dark:text-gray-100">{formatPrice(c.total)}</td>
+                      <td className="px-4 py-2">
+                        <button type="button" onClick={() => setLines(prev => prev.filter(l => l.variantId !== c.variantId))} aria-label={t('production.common.remove')}
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors">
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <label className={cn(cardCls, 'block p-4 sm:p-6')}>
+        <span className={labelCls}>{t('production.common.note')}</span>
+        <input value={note} onChange={e => setNote(e.target.value)} className={fieldCls} />
+      </label>
+
+      <div className={cn(cardCls, 'flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6')}>
+        <div>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t('production.common.total')} · {filled.length} / {lines.length}</p>
+          <p className="text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatPrice(total)}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link href="/sotuvlar" className="rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+            {t('common.cancel')}
+          </Link>
+          <button type="button" onClick={save} disabled={!canSave}
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('common.save')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,494 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ─── "Slate & Steel" theme ──────────────────────────────────────────────────
+   Night is the default (:root / .dark); Day is `html.light`. Every color below
+   is a CSS variable, so existing gray-* / blue-* / status utilities re-theme
+   automatically without editing component files.                              */
+@theme inline {
+  --color-gray-50:  var(--g-50);
+  --color-gray-100: var(--g-100);
+  --color-gray-200: var(--g-200);
+  --color-gray-300: var(--g-300);
+  --color-gray-400: var(--g-400);
+  --color-gray-500: var(--g-500);
+  --color-gray-600: var(--g-600);
+  --color-gray-700: var(--g-700);
+  --color-gray-800: var(--g-800);
+  --color-gray-900: var(--g-900);
+  --color-gray-950: var(--g-950);
+
+  /* blue-* is repurposed as the single steel accent */
+  --color-blue-50:  color-mix(in srgb, var(--acc) 10%, transparent);
+  --color-blue-100: color-mix(in srgb, var(--acc) 16%, transparent);
+  --color-blue-200: color-mix(in srgb, var(--acc) 26%, transparent);
+  --color-blue-300: var(--acc);
+  --color-blue-400: var(--acc);
+  --color-blue-500: var(--acc);
+  --color-blue-600: var(--acc);
+  --color-blue-700: var(--acc-hover);
+  --color-blue-800: var(--acc-hover);
+  --color-blue-900: var(--acc-hover);
+
+  /* indigo-* (Export/active toggles) follows the same accent */
+  --color-indigo-50:  color-mix(in srgb, var(--acc) 10%, transparent);
+  --color-indigo-100: color-mix(in srgb, var(--acc) 16%, transparent);
+  --color-indigo-200: color-mix(in srgb, var(--acc) 26%, transparent);
+  --color-indigo-300: var(--acc);
+  --color-indigo-400: var(--acc);
+  --color-indigo-500: var(--acc);
+  --color-indigo-600: var(--acc);
+  --color-indigo-700: var(--acc-hover);
+  --color-indigo-800: var(--acc-hover);
+  --color-indigo-900: var(--acc-hover);
+
+  /* slate-* (primary buttons): Tailwind slate at night, palette navy scale by day */
+  --color-slate-50: var(--s-50);   --color-slate-100: var(--s-100);   --color-slate-200: var(--s-200);   --color-slate-300: var(--s-300);   --color-slate-400: var(--s-400);   --color-slate-500: var(--s-500);   --color-slate-600: var(--s-600);   --color-slate-700: var(--s-700);   --color-slate-800: var(--s-800);   --color-slate-900: var(--s-900);   --color-slate-950: var(--s-950);
+
+  /* semantic status colors */
+  --color-red-50:  color-mix(in srgb, var(--error) 10%, transparent);
+  --color-red-100: color-mix(in srgb, var(--error) 14%, transparent);
+  --color-red-200: color-mix(in srgb, var(--error) 28%, transparent);
+  --color-red-300: var(--error);
+  --color-red-400: var(--error);
+  --color-red-500: var(--error);
+  --color-red-600: var(--error);
+  --color-red-700: var(--error);
+  --color-green-50:  color-mix(in srgb, var(--success) 10%, transparent);
+  --color-green-100: color-mix(in srgb, var(--success) 14%, transparent);
+  --color-green-400: var(--success);
+  --color-green-500: var(--success);
+  --color-green-600: var(--success);
+  --color-green-700: var(--success);
+  --color-emerald-50:  color-mix(in srgb, var(--success) 10%, transparent);
+  --color-emerald-100: color-mix(in srgb, var(--success) 14%, transparent);
+  --color-emerald-400: var(--success);
+  --color-emerald-500: var(--success);
+  --color-emerald-600: var(--success);
+  --color-emerald-700: var(--success);
+  --color-amber-50:  color-mix(in srgb, var(--warning) 10%, transparent);
+  --color-amber-100: color-mix(in srgb, var(--warning) 14%, transparent);
+  --color-amber-400: var(--warning);
+  --color-amber-500: var(--warning);
+  --color-amber-600: var(--warning);
+  --color-amber-700: var(--warning);
+
+  --shadow-sm: var(--shadow-card);
+  --shadow-md: var(--shadow-card);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-page-bg: var(--page-bg);
+  --color-table-header-bg: var(--table-header-bg);
+  --color-sidebar-accent-border: var(--sidebar-accent-border);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: 0.75rem;
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --animate-caret-blink:  1s ease-out infinite caret-blink;
+  --animate-toast-success-odd:  toast-success-odd 0.32s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-success-even:  toast-success-even 0.32s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-odd:  toast-error-odd 0.28s cubic-bezier(0.5, 1, 0.89, 1);
+  --animate-toast-error-even:  toast-error-even 0.28s cubic-bezier(0.5, 1, 0.89, 1);
+  --color-destructive-foreground:  var(--destructive-foreground);
+  @keyframes caret-blink {
+  0%, 70%, to {
+    opacity:  1;
+    }
+  20%, 50% {
+    opacity:  0;
+    }
+  }
+  @keyframes toast-success-odd {
+  0% {
+    scale:  1;
+    }
+  30% {
+    scale:  1.025;
+    }
+  60% {
+    scale:  0.99;
+    }
+  100% {
+    scale:  1;
+    }
+  }
+  @keyframes toast-error-odd {
+  0% {
+    translate:  0 0;
+    }
+  25% {
+    translate:  -3px 0;
+    }
+  50% {
+    translate:  3px 0;
+    }
+  75% {
+    translate:  -3px 0;
+    }
+  100% {
+    translate:  0 0;
+    }
+  }
+  @keyframes toast-success-even {
+  0% {
+    scale:  1;
+    }
+  30% {
+    scale:  1.025;
+    }
+  60% {
+    scale:  0.99;
+    }
+  100% {
+    scale:  1;
+    }
+  }
+  @keyframes toast-error-even {
+  0% {
+    translate:  0 0;
+    }
+  25% {
+    translate:  -3px 0;
+    }
+  50% {
+    translate:  3px 0;
+    }
+  75% {
+    translate:  -3px 0;
+    }
+  100% {
+    translate:  0 0;
+    }
+  }
+  --animate-shimmer-slide:  shimmer-slide var(--speed) ease-in-out infinite alternate;
+  --animate-spin-around:  spin-around calc(var(--speed) * 2) infinite linear
+;
+  @keyframes shimmer-slide {
+  to {
+    transform:  translate(calc(100cqw - 100%), 0);
+    }
+  }
+  @keyframes spin-around {
+  0% {
+    transform:  translateZ(0) rotate(0);
+    }
+  15%, 35% {
+    transform:  translateZ(0) rotate(90deg);
+    }
+  65%, 85% {
+    transform:  translateZ(0) rotate(270deg);
+    }
+  100% {
+    transform:  translateZ(0) rotate(360deg);
+    }
+  }}
+
+/* NIGHT — soft neutral charcoal with periwinkle accent */
+:root,
+.dark {
+  --s-50: #F8FAFC; --s-100: #F1F5F9; --s-200: #E2E8F0; --s-300: #CBD5E1; --s-400: #94A3B8; --s-500: #64748B;
+  --s-600: #475569; --s-700: #334155; --s-800: #1E293B; --s-900: #0F172A; --s-950: #020617;
+  --g-50:  #FAFAFA;
+  --g-100: #F4F4F5;
+  --g-200: #E4E4E7;
+  --g-300: #D4D4D8;
+  --g-400: #A1A1AA;
+  --g-500: #A1A1AA;
+  --g-600: #71717A;
+  --g-700: #3F3F46;
+  --g-800: #2A2A2F;
+  --g-900: #1B1B1F;
+  --g-950: #131316;
+
+  --acc: #9AA8E0;
+  --acc-hover: #B0BBEA;
+  --acc-fg: #131316;
+  --acc-gradient: linear-gradient(135deg, #2C3766 0%, #3B4A8C 55%, #4A5AA8 100%);
+  --success: #4CC38A;
+  --warning: #E6B450;
+  --error: #EF6A62;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --background: #131316;
+  --foreground: #FAFAFA;
+  --card: #1B1B1F;
+  --card-foreground: #FAFAFA;
+  --popover: #1B1B1F;
+  --popover-foreground: #FAFAFA;
+  --primary: #9AA8E0;
+  --primary-foreground: #131316;
+  --secondary: #27272A;
+  --secondary-foreground: #FAFAFA;
+  --muted: #27272A;
+  --muted-foreground: #A1A1AA;
+  --accent: #27272A;
+  --accent-foreground: #FAFAFA;
+  --destructive: #EF6A62;
+  --destructive-foreground: #EF6A62;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #71717A;
+  --chart-1: #9AA8E0;
+  --chart-2: #71717A;
+  --chart-3: #5E6BB5;
+  --chart-4: #C7CEF2;
+  --chart-5: #A1A1AA;
+  --radius: 0.5rem;
+  --page-bg: #131316;
+  --table-header-bg: #1F1F23;
+  --sidebar: #0F0F11;
+  --sidebar-foreground: #FAFAFA;
+  --sidebar-primary: #9AA8E0;
+  --sidebar-primary-foreground: #131316;
+  --sidebar-accent: #1B1B1F;
+  --sidebar-accent-foreground: #FAFAFA;
+  --sidebar-accent-border: #9AA8E0;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #71717A;
+  color-scheme: dark;
+}
+
+/* DAY — palette: #1B365D navy · #005A9C blue · #60C1E5 sky · white
+   (colorhunt 1b365d-005a9c-60c1e5-a0e0ef, with #A0E0EF swapped for white) */
+.light {
+  --s-50: #F5F8FB; --s-100: #EDF2F7; --s-200: #DDE6EF; --s-300: #C4D2E0; --s-400: #93A7BF; --s-500: #637A98;
+  --s-600: #47607F; --s-700: #31496B; --s-800: #24406A; --s-900: #1B365D; --s-950: #12253F;
+  --g-50:  #F5F8FB;
+  --g-100: #EDF2F7;
+  --g-200: #DDE6EF;
+  --g-300: #C4D2E0;
+  --g-400: #93A7BF;
+  --g-500: #637A98;
+  --g-600: #47607F;
+  --g-700: #31496B;
+  --g-800: #24406A;
+  --g-900: #1B365D;
+  --g-950: #12253F;
+
+  --acc: #005A9C;
+  --acc-hover: #004A80;
+  --acc-fg: #FFFFFF;
+  --acc-gradient: linear-gradient(135deg, #1B365D 0%, #005A9C 55%, #60C1E5 100%);
+  --success: #2F9A62;
+  --warning: #C98A1E;
+  --error: #D0392F;
+  --shadow-card: 0 12px 32px -20px rgba(27, 54, 93, 0.28);
+
+  --background: #EEF3F8;
+  --foreground: #1B365D;
+  --card: #FFFFFF;
+  --card-foreground: #1B365D;
+  --popover: #FFFFFF;
+  --popover-foreground: #1B365D;
+  --primary: #005A9C;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EDF2F7;
+  --secondary-foreground: #1B365D;
+  --muted: #EDF2F7;
+  --muted-foreground: #637A98;
+  --accent: #EDF2F7;
+  --accent-foreground: #1B365D;
+  --destructive: #D0392F;
+  --destructive-foreground: #D0392F;
+  --border: #DDE6EF;
+  --input: #C4D2E0;
+  --ring: #60C1E5;
+  --chart-1: #1B365D;
+  --chart-2: #005A9C;
+  --chart-3: #60C1E5;
+  --chart-4: #3A88C4;
+  --chart-5: #B9DDEF;
+  --page-bg: #EEF3F8;
+  --table-header-bg: #F5F8FB;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #1B365D;
+  --sidebar-primary: #005A9C;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EDF2F7;
+  --sidebar-accent-foreground: #1B365D;
+  --sidebar-accent-border: #005A9C;
+  --sidebar-border: #DDE6EF;
+  --sidebar-ring: #60C1E5;
+  color-scheme: light;
+}
+
+/* DAY — navy sidebar. The gray/accent scale is inverted inside the sidebar so
+   every existing gray-* / blue-* utility there renders light-on-navy. */
+.light .dolphy-sidebar {
+  --g-50:  #22416C;
+  --g-100: #2A4A77;
+  --g-200: #35567F;
+  --g-300: #4A6890;
+  --g-400: #8FA6C4;
+  --g-500: #A9BCD5;
+  --g-600: #C3D2E4;
+  --g-700: #DCE6F1;
+  --g-800: #EAF0F7;
+  --g-900: #FFFFFF;
+  --g-950: #FFFFFF;
+  --acc: #60C1E5;
+  --acc-hover: #8AD3EE;
+  --acc-fg: #1B365D;
+  --sidebar: #1B365D;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-accent: #22416C;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow-card: none;
+  color: #DCE6F1;
+}
+
+/* Text on accent-filled (formerly blue) buttons must follow the accent */
+:is(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-indigo-500, .bg-indigo-600, .bg-indigo-700).text-white,
+:is(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-indigo-500, .bg-indigo-600, .bg-indigo-700) .text-white {
+  color: var(--acc-fg);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+/* ---- Dolphy login: water button ---- */
+@keyframes dolphy-wave {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.dolphy-wave      { animation: dolphy-wave 4s linear infinite; }
+.dolphy-wave-slow { animation: dolphy-wave 7s linear infinite reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .dolphy-wave, .dolphy-wave-slow { animation: none; }
+}
+
+/* ---- DAY: visibility fixes -------------------------------------------------
+   1) Outline buttons (white or transparent) had a near-invisible #DDE6EF
+      border, so they read as plain text. Give them a real edge.
+   2) Form fields get the same, slightly stronger border.                    */
+.light :is(button, a[role="button"], a.inline-flex, a.flex).border:is(.border-gray-100, .border-gray-200),
+.light :is(button, a[role="button"]).border-input {
+  border-color: var(--g-300);
+  box-shadow: 0 1px 2px rgba(27, 54, 93, 0.06);
+}
+.light :is(button, a[role="button"], a.inline-flex, a.flex).border:is(.border-gray-100, .border-gray-200):hover {
+  border-color: var(--g-400);
+}
+.light :is(input, select, textarea).border-gray-200 {
+  border-color: var(--g-300);
+}
+
+/* ---- Status badges: text-only, no tinted background (all themes) --------
+   Gray chips (bg-gray-*) are neutral tags (storage types, units), not statuses,
+   so they keep their background. */
+main .rounded-full:is(.text-xs, .text-\[10px\], .text-\[11px\], .text-\[11\.5px\], .text-\[12px\]):is(
+  .bg-green-50, .bg-green-100, .bg-emerald-50, .bg-emerald-100,
+  .bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100, .bg-orange-50, .bg-orange-100,
+  .bg-red-50, .bg-red-100,
+  .bg-blue-50, .bg-blue-100, .bg-indigo-50, .bg-indigo-100, .bg-purple-50, .bg-purple-100
+) {
+  background-color: transparent !important;
+  padding-inline: 0;
+  font-weight: 600;
+}
+
+/* ── Dolphy mobile app (WebView) ─────────────────────────────────────────
+   <html class="dolphy-app"> is set in app/layout.tsx when the user agent is
+   "DolphyApp/x". The app has its own bottom tab bar, so the web chrome is
+   trimmed: no menu button / theme / balance / bell in the header (currency,
+   language and the voice assistant stay), a slimmer header with the page
+   title, tighter page padding. */
+html.dolphy-app [data-app-hide] { display: none !important; }
+html.dolphy-app [data-app-show] { display: block !important; }
+html.dolphy-app header[data-app-header] {
+  height: 52px !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+html.dolphy-app main[data-app-main] {
+  padding: 12px !important;
+}
+
+/* No visible scrollbars anywhere (pages, tables, sidebar menu, dialogs):
+   scrolling still works by wheel / touch / keyboard. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Opt back in where a scrollbar is the only way to pan with a mouse: wide data
+   grids such as the Distributsiya orders table (many columns, sticky actions). */
+.show-scrollbar {
+  scrollbar-width: auto;
+  -ms-overflow-style: auto;
+}
+.show-scrollbar::-webkit-scrollbar {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+.show-scrollbar::-webkit-scrollbar-track,
+.show-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.show-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgb(156 163 175 / 0.75);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: 9999px;
+}
+.show-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(107 114 128 / 0.9);
+}
