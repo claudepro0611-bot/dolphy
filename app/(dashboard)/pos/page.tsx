@@ -3,7 +3,7 @@
 import { NumberInput } from '@/components/ui/NumberInput'
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { localYmd } from '@/lib/utils/date'
-import { Search, Plus, Minus, X, Tag, Loader2, Printer, Clock, ScanBarcode, Gift, History, Trash2, UserPlus, User, Percent, StickyNote, AlertTriangle } from 'lucide-react'
+import { Search, Plus, Minus, X, Tag, Loader2, Printer, Clock, ScanBarcode, Gift, History, Trash2, UserPlus, User, Percent, StickyNote, AlertTriangle, RotateCcw } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -163,6 +163,8 @@ interface CartLine {
   color?: string    // scan-mode cart table shows "color / size"
   barcode?: string
   unitPrice: number
+  /** Unit price typed by the cashier; replaces promotions / VIP / price list for this line. */
+  customPrice?: number
   purchasePrice: number
   quantity: number
   maxStock: number
@@ -544,6 +546,16 @@ export default function POSPage() {
   const [giftSettings, setGiftSettings] = useState<{ maxPercent: number; staffAllowed: boolean } | null>(null)
   const canGift = !!features.gifts && !!giftSettings && giftSettings.maxPercent > 0 && userRole !== '' && (userRole !== 'staff' || giftSettings.staffAllowed)
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
+  // Typed line prices need sell_cart from migration 20261215000001; without it
+  // the server would ignore them, so the editor stays hidden until it answers.
+  const [customPriceOk, setCustomPriceOk] = useState(false)
+  useEffect(() => {
+    let alive = true
+    callRpc<boolean>(createClient(), 'pos_custom_price_supported', {}).then(({ data, error }) => {
+      if (alive) setCustomPriceOk(!error && data === true)
+    })
+    return () => { alive = false }
+  }, [])
   const [shiftLoading, setShiftLoading] = useState(true)
 
   // Branch: POS branch = the open shift's branch (locked while the shift is
@@ -1520,6 +1532,42 @@ export default function POSPage() {
   // (`gift:<product_size_id>`) so scanning the same item again adds a paid
   // line instead of growing the gift; flipping merges into an existing line
   // of the target kind.
+  /** Cashier-typed unit price for a line (empty / 0 / equal to the shown list price = back to automatic). */
+  function setLineCustomPrice(key: string, raw: string, listUnit: number) {
+    const n = Number(raw)
+    const clear = raw === '' || !(n > 0) || Math.abs(n - listUnit) < 0.005
+    updateActiveTab(tab => ({
+      ...tab,
+      cart: tab.cart.map(l => {
+        if (l.key !== key || l.companionOf || l.isGift) return l
+        if (clear) { const { customPrice: _drop, ...rest } = l; void _drop; return rest }
+        return { ...l, customPrice: n }
+      }),
+    }))
+  }
+
+  /** Editable unit price of a paid line + a reset button once it was changed by hand. */
+  function priceEditor(line: CartLine, listUnit: number, shownUnit: number) {
+    if (!customPriceOk) return <span className="text-gray-900 dark:text-gray-100">{formatPrice(shownUnit)}</span>
+    const manual = line.customPrice != null
+    return (
+      <div className="flex items-center justify-end gap-1">
+        {manual && (
+          <button type="button" onClick={() => setLineCustomPrice(line.key, '', listUnit)}
+            aria-label={t('pos.lineBadge.resetPrice')} title={t('pos.lineBadge.resetPrice')}
+            className="flex h-6 w-6 items-center justify-center rounded-md text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        )}
+        <NumberInput min={0} value={manual ? line.customPrice : Math.round(shownUnit * 100) / 100}
+          onChange={e => setLineCustomPrice(line.key, e.target.value, listUnit)}
+          aria-label={t('pos.lineBadge.editPrice')} title={t('pos.lineBadge.editPrice')}
+          className={cn('h-7 w-28 rounded-md border bg-white dark:bg-gray-900 px-2 text-right text-sm tabular-nums outline-none focus:border-gray-400 dark:focus:border-gray-500 transition-colors',
+            manual ? 'border-gray-400 dark:border-gray-500 text-gray-900 dark:text-gray-100' : 'border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100')} />
+      </div>
+    )
+  }
+
   function toggleGift(key: string) {
     updateActiveTab(tab => {
       const line = tab.cart.find(l => l.key === key)
@@ -1585,7 +1633,7 @@ export default function POSPage() {
   //     most stock first; any shortfall stays on the first row so sell_cart
   //     reports "insufficient stock".
   // `variant` is a stable key of the variant (smallest row id) + gift flag.
-  type SellLine = { product_size_id: string; quantity: number; is_gift: boolean; variant: string }
+  type SellLine = { product_size_id: string; quantity: number; is_gift: boolean; variant: string; custom_price?: number }
   // Row id -> all warehouse rows of its variant (render-safe twin of variantRowsRef).
   const rowsByRowId = useMemo(() => new Map(posItems.flatMap(i => i.rows.map(r => [r.id, i.rows] as const))), [posItems])
   // Cart lines: product photo + country flag from the loaded catalog.
@@ -1597,36 +1645,38 @@ export default function POSPage() {
   }, [rowsByRowId])
 
   function splitCart(lines: CartLine[]): SellLine[] {
-    const perVariant = new Map<string, { product_size_id: string; quantity: number; is_gift: boolean }>()
+    const perVariant = new Map<string, { product_size_id: string; quantity: number; is_gift: boolean; custom_price?: number }>()
     for (const line of lines) {
       const k = variantKey(line.productSizeId, line.isGift)
       const prev = perVariant.get(k)
-      if (prev) prev.quantity = roundQty(prev.quantity + line.quantity)
-      else perVariant.set(k, { product_size_id: line.productSizeId, quantity: line.quantity, is_gift: line.isGift })
+      if (prev) {
+        prev.quantity = roundQty(prev.quantity + line.quantity)
+        if (line.customPrice != null && customPriceOk) prev.custom_price = line.customPrice
+      } else perVariant.set(k, { product_size_id: line.productSizeId, quantity: line.quantity, is_gift: line.isGift, custom_price: line.isGift || !customPriceOk ? undefined : line.customPrice })
     }
     const merged = new Map<string, SellLine>()
     const used = new Map<string, number>()
-    const put = (id: string, quantity: number, isGift: boolean, variant: string) => {
+    const put = (id: string, quantity: number, isGift: boolean, variant: string, customPrice?: number) => {
       const k = `${id}|${isGift ? 1 : 0}`
       const prev = merged.get(k)
       if (prev) prev.quantity = roundQty(prev.quantity + quantity)
-      else merged.set(k, { product_size_id: id, quantity: roundQty(quantity), is_gift: isGift, variant })
+      else merged.set(k, { product_size_id: id, quantity: roundQty(quantity), is_gift: isGift, variant, custom_price: customPrice })
       used.set(id, roundQty((used.get(id) ?? 0) + quantity))
     }
     for (const [variant, it] of perVariant) {
       const rows = rowsByRowId.get(it.product_size_id)
-      if (!rows || rows.length < 2) { put(it.product_size_id, it.quantity, it.is_gift, variant); continue }
+      if (!rows || rows.length < 2) { put(it.product_size_id, it.quantity, it.is_gift, variant, it.custom_price); continue }
       // Quantities are kept to 3 decimals: float leftovers (1.1 = 0.7 + 0.4
       // leaving 1e-16) would otherwise push a row above its stock.
       let left = roundQty(it.quantity)
       for (const r of rows) {
         if (left <= 0) break
         const take = roundQty(Math.min(left, Math.max(0, r.stock - (used.get(r.id) ?? 0))))
-        if (take > 0) { put(r.id, take, it.is_gift, variant); left = roundQty(left - take) }
+        if (take > 0) { put(r.id, take, it.is_gift, variant, it.custom_price); left = roundQty(left - take) }
       }
       // Shortfall goes to a warehouse that sells below zero; otherwise it stays
       // on the first row so sell_cart reports "insufficient stock".
-      if (left > 0) put((rows.find(r => r.allowNegative) ?? rows[0]).id, left, it.is_gift, variant)
+      if (left > 0) put((rows.find(r => r.allowNegative) ?? rows[0]).id, left, it.is_gift, variant, it.custom_price)
     }
     return Array.from(merged.values())
   }
@@ -1645,6 +1695,7 @@ export default function POSPage() {
       const purchasePrice = info?.purchasePrice ?? 0
       return {
         productSizeId: l.product_size_id, quantity: l.quantity, isGift: l.is_gift,
+        customPrice: l.custom_price ?? null,
         retailPrice, purchasePrice, category: info?.category ?? '',
         priceListPrice: customerPriceList
           ? computeListPrice(customerPriceList, retailPrice, purchasePrice, plOverrides.get(`${customerPriceList.id}|${l.product_size_id}`))
@@ -1748,7 +1799,7 @@ export default function POSPage() {
     const supabase = createClient()
 
     const customerName = customer?.fullName ?? t('dashboard.recentSales.guestCustomer')
-    const items = splitCart(cart).map(({ product_size_id, quantity, is_gift }) => ({ product_size_id, quantity, is_gift }))
+    const items = splitCart(cart).map(({ product_size_id, quantity, is_gift, custom_price }) => ({ product_size_id, quantity, is_gift, ...(custom_price != null && !is_gift ? { unit_price: custom_price } : {}) }))
     // What the cashier sees right now — compared with the saved total below.
     const screenTotal = total
     const cashReceived = paymentMethod === 'Naqd' && received > 0 ? received : null
@@ -2153,14 +2204,23 @@ export default function POSPage() {
                             {!line.companionOf && <div className="flex justify-center">{roundUpBtn(line)}</div>}
                           </td>
                           <td className="px-2 py-3 text-right text-sm tabular-nums">
-                            {line.isGift || hasLineDiscount ? (
+                            {line.isGift ? (
                               <>
                                 <span className="block text-[11px] text-gray-400 line-through dark:text-gray-600">{formatPrice(listUnit)}</span>
-                                <span className="text-gray-900 dark:text-gray-100">{formatPrice(line.isGift ? 0 : promoUnitPrice)}</span>
-                                {hasLineDiscount && <span className="ml-1 text-[10px] font-medium text-blue-600 dark:text-blue-400">{view?.source === 'vip' ? 'VIP' : t('pos.lineBadge.promo')} −{view?.discount}%</span>}
+                                <span className="text-gray-900 dark:text-gray-100">{formatPrice(0)}</span>
                               </>
+                            ) : line.companionOf ? (
+                              <span className="text-gray-900 dark:text-gray-100">{formatPrice(hasLineDiscount ? promoUnitPrice : listUnit)}</span>
                             ) : (
-                              <span className="text-gray-900 dark:text-gray-100">{formatPrice(listUnit)}</span>
+                              <>
+                                {(hasLineDiscount || line.customPrice != null) && (
+                                  <span className="block text-[11px] text-gray-400 line-through dark:text-gray-600">{formatPrice(listUnit)}</span>
+                                )}
+                                {priceEditor(line, listUnit, promoUnitPrice)}
+                                {line.customPrice != null
+                                  ? <span className="mt-0.5 block text-[10px] font-medium text-blue-600 dark:text-blue-400">{t('pos.lineBadge.manual')}{view && view.discount > 0 ? ` −${view.discount}%` : ''}</span>
+                                  : hasLineDiscount && <span className="mt-0.5 block text-[10px] font-medium text-blue-600 dark:text-blue-400">{view?.source === 'vip' ? 'VIP' : t('pos.lineBadge.promo')} −{view?.discount}%</span>}
+                              </>
                             )}
                           </td>
                           <td className="px-2 py-3 text-right text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatPrice(finalLineTotal)}</td>
@@ -2427,6 +2487,7 @@ export default function POSPage() {
                           })()}
                         </p>
                         {!line.companionOf && roundUpBtn(line)}
+                        {!line.isGift && !line.companionOf && <div className="mt-1 flex justify-start">{priceEditor(line, listUnit, promoUnitPrice)}</div>}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {line.companionOf ? (

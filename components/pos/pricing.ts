@@ -8,6 +8,8 @@
 //   price list (customer has an ACTIVE one) -> list = price_list_price(), final:
 //            no promotion / VIP on top
 //   gift   -> unit 0, gift_amount += list * qty
+//   cashier-typed price (item.unit_price, migration 20261215000001) -> unit =
+//            round(price, 2), final: no promotion / VIP / price list on top
 //   else   -> d = max(best promotion for the row on the sale day, customer VIP %, 0)
 //             unit = round(list * (1 - d/100), 2)
 //   line total = round(price * qty, 0) — whole so'm (retail_line_total; 0.347 kg
@@ -73,6 +75,8 @@ export interface PriceInput {
   category: string
   /** price_list_price() for the customer's active list, or null. */
   priceListPrice: number | null
+  /** Unit price typed by the cashier for this line (replaces every other price), or null. */
+  customPrice?: number | null
 }
 
 export interface PricedLine extends PriceInput {
@@ -119,6 +123,9 @@ export function priceCart(
       effectiveDiscount = 100
       unitPrice = 0
       gift = money(gift + listPrice * it.quantity)
+    } else if (it.customPrice != null && it.customPrice > 0) {
+      unitPrice = roundTo(it.customPrice, 2)
+      if (listPrice > 0 && unitPrice < listPrice) effectiveDiscount = roundTo((1 - unitPrice / listPrice) * 100, 2)
     } else if (it.priceListPrice !== null) {
       unitPrice = roundTo(listPrice, 2)
     } else {

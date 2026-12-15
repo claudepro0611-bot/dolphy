@@ -4069,6 +4069,9 @@ export const translations = {
       lineBadge: {
         promo: "Aksiya",
         cashback: "Cashback",
+        manual: "Qo'lda narx",
+        editPrice: "Narxni o'zgartirish",
+        resetPrice: "Avtomatik narxga qaytarish",
       },
       total: "Jami",
       payment: "To'lov",
@@ -11279,6 +11282,9 @@ export const translations = {
       lineBadge: {
         promo: "Акция",
         cashback: "Кэшбэк",
+        manual: "Вручную",
+        editPrice: "Изменить цену",
+        resetPrice: "Вернуть автоматическую цену",
       },
       total: "Итого",
       payment: "Оплата",
@@ -18488,6 +18494,9 @@ export const translations = {
       lineBadge: {
         promo: "Promo",
         cashback: "Cashback",
+        manual: "Manual price",
+        editPrice: "Edit price",
+        resetPrice: "Back to the automatic price",
       },
       total: "Total",
       payment: "Payment",
