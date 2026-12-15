@@ -547,24 +547,9 @@ export default function POSPage() {
   const canGift = !!features.gifts && !!giftSettings && giftSettings.maxPercent > 0 && userRole !== '' && (userRole !== 'staff' || giftSettings.staffAllowed)
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
   // Typed line prices need sell_cart from migration 20261215000001; without it
-  // the server would ignore them, so the editor stays hidden until it answers.
+  // the server would ignore them, so the editor stays hidden until it is detected
+  // (probe effect below, after `shiftOn`).
   const [customPriceOk, setCustomPriceOk] = useState(false)
-  useEffect(() => {
-    let alive = true
-    let retry: ReturnType<typeof setTimeout> | undefined
-    const probe = (attempt: number) => {
-      callRpc<boolean>(createClient(), 'pos_custom_price_supported', {}).then(({ data, error }) => {
-        if (!alive) return
-        const ok = !error && data === true
-        setCustomPriceOk(ok)
-        // Session not ready yet / API schema cache still reloading: ask once more.
-        if (!ok && attempt < 2) retry = setTimeout(() => probe(attempt + 1), 4000)
-        if (!ok) console.warn('[pos] pos_custom_price_supported unavailable:', error ?? data)
-      })
-    }
-    probe(0)
-    return () => { alive = false; if (retry) clearTimeout(retry) }
-  }, [])
   const [shiftLoading, setShiftLoading] = useState(true)
 
   // Branch: POS branch = the open shift's branch (locked while the shift is
@@ -1092,6 +1077,27 @@ export default function POSPage() {
   }, [])
   // Shift flow on: the shift module, or the firm requires a shift for sales.
   const shiftOn = !!features.shift_system || requireShift
+
+  // Detects the new sell_cart without the PostgREST schema cache: a probe call
+  // with a non-numeric unit_price. The new function rejects it right away with
+  // invalid_input / unit_price (before any lookup or write); the old one never
+  // looks at unit_price and fails later on the unknown product instead.
+  useEffect(() => {
+    if (sessionLoading || shiftLoading || customPriceOk) return
+    if (shiftOn && !activeShift) return // POS is gated until a shift is open
+    let alive = true
+    ;(async () => {
+      const { error } = await createClient().rpc('sell_cart', {
+        p_items: [{ product_size_id: '00000000-0000-0000-0000-000000000000', quantity: 1, is_gift: false, unit_price: 'probe' }],
+        p_customer_id: null as unknown as string,
+        p_payment: { payment_method: 'Naqd', date: localYmd(), branch_id: posBranchId, shift_id: activeShift?.id ?? null },
+      })
+      const ok = !!error && error.message.includes('invalid_input') && (error.details ?? '').includes('unit_price')
+      if (!ok) console.warn('[pos] custom price probe:', JSON.stringify(error))
+      if (alive) setCustomPriceOk(ok)
+    })()
+    return () => { alive = false }
+  }, [sessionLoading, shiftLoading, shiftOn, activeShift, posBranchId, customPriceOk])
   const shiftHours = activeShift ? Math.floor((now - new Date(activeShift.started_at).getTime()) / 3_600_000) : 0
   const longShift = !!activeShift && now - new Date(activeShift.started_at).getTime() > LONG_SHIFT_MS
 
