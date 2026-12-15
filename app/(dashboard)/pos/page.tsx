@@ -551,10 +551,19 @@ export default function POSPage() {
   const [customPriceOk, setCustomPriceOk] = useState(false)
   useEffect(() => {
     let alive = true
-    callRpc<boolean>(createClient(), 'pos_custom_price_supported', {}).then(({ data, error }) => {
-      if (alive) setCustomPriceOk(!error && data === true)
-    })
-    return () => { alive = false }
+    let retry: ReturnType<typeof setTimeout> | undefined
+    const probe = (attempt: number) => {
+      callRpc<boolean>(createClient(), 'pos_custom_price_supported', {}).then(({ data, error }) => {
+        if (!alive) return
+        const ok = !error && data === true
+        setCustomPriceOk(ok)
+        // Session not ready yet / API schema cache still reloading: ask once more.
+        if (!ok && attempt < 2) retry = setTimeout(() => probe(attempt + 1), 4000)
+        if (!ok) console.warn('[pos] pos_custom_price_supported unavailable:', error ?? data)
+      })
+    }
+    probe(0)
+    return () => { alive = false; if (retry) clearTimeout(retry) }
   }, [])
   const [shiftLoading, setShiftLoading] = useState(true)
 
