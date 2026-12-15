@@ -128,19 +128,8 @@ export const PERMISSION_ITEMS: { key: PermissionKey; labelKey: TranslationKey; i
   { key: 'prod_sales', labelKey: 'production.perm.sales', icon: ShoppingCart },
   { key: 'prod_customer_payments', labelKey: 'production.perm.customerPayments', icon: CreditCard },
   { key: 'prod_cash', labelKey: 'production.perm.cash', icon: Landmark },
-  // 'nasiya' intentionally NOT added here yet: PERMISSION_ITEMS entries are
-  // typed against TranslationKey = DotPaths<Translations> (a strict literal
-  // union generated from lib/i18n/translations.ts's actual keys), so adding
-  // a { key: 'nasiya', labelKey: 'sidebar.nasiya', ... } entry now — before
-  // 'sidebar.nasiya' exists in translations.ts (uz/ru/en) — would fail to
-  // typecheck / break `npm run build`. Adding that translation string is
-  // explicitly out of scope for this migration (frontend scope). Follow-up
-  // frontend task: add 'sidebar.nasiya' to translations.ts, then add
-  // { key: 'nasiya', labelKey: 'sidebar.nasiya', icon: CreditCard } (or
-  // similar credit-card-style lucide-react icon) to this array so it
-  // appears in the sidebar/permissions UI. 'nasiya' is already a valid
-  // PermissionKey (see PERMISSION_KEYS above) and DEFAULT_PERMISSIONS
-  // covers it automatically — only the UI-visibility entry is pending.
+  // Credit sales (debt part of a sale/return) and accepting customer payments.
+  { key: 'nasiya', labelKey: 'sidebar.nasiya', icon: HandCoins },
 ]
 
 /** The access-editor rows relevant to a firm with the given sections. */

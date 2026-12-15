@@ -1399,7 +1399,10 @@ export default function POSPage() {
   useEffect(() => {
     function handlePageClick(e: MouseEvent) {
       const target = e.target as HTMLElement
-      if (target.closest('input, textarea, select, [role="dialog"], [role="alertdialog"]')) return
+      // Popover triggers (customer picker, ...) must keep the focus they just
+      // handed to their panel: pulling it back to the scanner closes the panel
+      // the moment it opens ("aria-haspopup" is set by the Base UI trigger).
+      if (target.closest('input, textarea, select, [role="dialog"], [role="alertdialog"], [aria-haspopup], [aria-expanded="true"]')) return
       barcodeInputRef.current?.focus()
     }
     document.addEventListener('click', handlePageClick)
@@ -2343,7 +2346,11 @@ export default function POSPage() {
                   <SearchSelect
                     options={customers.map(c => ({ value: c.id, label: c.fullName, sublabel: formatPhone(c.phone) }))}
                     value={customerId}
-                    onChange={value => updateActiveTab(tab => ({ ...tab, customerId: value }))}
+                    onChange={value => {
+                      updateActiveTab(tab => ({ ...tab, customerId: value }))
+                      // The picker unmounts on select: hand the focus back to the scanner.
+                      requestAnimationFrame(() => barcodeInputRef.current?.focus())
+                    }}
                     placeholder={t('pos.selectCustomerPlaceholder')}
                   />
                 )}
