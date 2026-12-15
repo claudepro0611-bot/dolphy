@@ -4082,6 +4082,7 @@ export const translations = {
         label: "Chek",
         closeConfirm: "Bu chekda mahsulotlar bor. Yopishni tasdiqlaysizmi?",
         maxReached: "Maksimal 5 ta chek ochishingiz mumkin",
+        moveLine: "Alohida chekka o'tkazish",
       },
       shift: {
         openTitle: "Smena boshlash",
@@ -4151,7 +4152,6 @@ export const translations = {
       },
       karta: {
         ballBalance: "Ball balansi",
-        moveLine: "Alohida chekka o'tkazish",
         nasiyaBalance: "Nasiya qoldig'i",
         totalPurchase: "Jami xarid",
         vipDiscount: "VIP chegirma %",
@@ -11296,6 +11296,7 @@ export const translations = {
         label: "Чек",
         closeConfirm: "В этом чеке есть товары. Закрыть его?",
         maxReached: "Можно открыть максимум 5 чеков",
+        moveLine: "Перенести в отдельный чек",
       },
       shift: {
         openTitle: "Открытие смены",
@@ -11434,7 +11435,6 @@ export const translations = {
         description: "Продажи, приходы, оплаты, расходы, возвраты и списания по выбранную дату включительно нельзя добавлять, изменять или удалять.",
         lockedUntil: "Закрыто по",
         open: "Период открыт: все даты можно редактировать",
-        moveLine: "Перенести в отдельный чек",
         dateLabel: "Закрыть по дату",
         lock: "Закрыть",
         unlock: "Открыть",
@@ -18509,6 +18509,7 @@ export const translations = {
         label: "Check",
         closeConfirm: "This tab has items. Close it?",
         maxReached: "You can open up to 5 tabs",
+        moveLine: "Move to a separate tab",
       },
       shift: {
         openTitle: "Start Shift",
@@ -18716,7 +18717,6 @@ export const translations = {
         menuProduction: "Production modules",
         menuCombinedHint: "Both sections are on: pick the modules this firm needs from each and combine them into one menu.",
         enableAll: "Enable all",
-        moveLine: "Move to a separate tab",
         unsaved: "You have unsaved changes",
         brands: "Brands",
         brandsHint: "Brand field on products, brand filter and search",
