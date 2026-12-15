@@ -2870,20 +2870,21 @@ export default function POSPage() {
       {/* Receipt modal */}
       <ReceiptModal open={receiptOpen} onOpenChange={setReceiptOpen} data={receiptData} />
 
-      {/* Open shift modal */}
-      <Dialog open={Boolean(shiftOn && !shiftLoading && !activeShift)} onOpenChange={() => {}}>
-        <DialogContent className="sm:max-w-sm" showCloseButton={false}>
-          <DialogHeader><DialogTitle>{t('pos.shift.openTitle')}</DialogTitle></DialogHeader>
-          {showBranchPicker && (
-            <BranchSelect value={posBranchId ?? ''} onChange={pickPosBranch} options={activeBranches} allBranches={branches} />
-          )}
-          <DialogFooter className="mt-4">
+      {/* Open shift gate. Covers only the POS area (not a page-wide modal), so
+          the sidebar and every other section stay usable without a shift. */}
+      {shiftOn && !shiftLoading && !activeShift && (
+        <div className="absolute inset-0 z-20 flex items-start justify-center rounded-xl bg-gray-50/80 dark:bg-gray-950/80 px-4 pt-[15vh] backdrop-blur-xs">
+          <div role="group" aria-label={t('pos.shift.openTitle')} className="w-full max-w-sm space-y-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-sm">
+            <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{t('pos.shift.openTitle')}</h2>
+            {showBranchPicker && (
+              <BranchSelect value={posBranchId ?? ''} onChange={pickPosBranch} options={activeBranches} allBranches={branches} />
+            )}
             <Button onClick={startShift} disabled={startingShift || (showBranchPicker && !posBranchId)} className="w-full">
               {startingShift ? <Loader2 className="h-4 w-4 animate-spin" /> : t('pos.shift.startButton')}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </div>
+      )}
 
       {/* Shift closing report modal */}
       <Dialog open={closeReportOpen} onOpenChange={setCloseReportOpen}>
