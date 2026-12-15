@@ -4082,7 +4082,6 @@ export const translations = {
         label: "Chek",
         closeConfirm: "Bu chekda mahsulotlar bor. Yopishni tasdiqlaysizmi?",
         maxReached: "Maksimal 5 ta chek ochishingiz mumkin",
-        moveLine: "Alohida chekka o'tkazish",
       },
       shift: {
         openTitle: "Smena boshlash",
@@ -11296,7 +11295,6 @@ export const translations = {
         label: "Чек",
         closeConfirm: "В этом чеке есть товары. Закрыть его?",
         maxReached: "Можно открыть максимум 5 чеков",
-        moveLine: "Перенести в отдельный чек",
       },
       shift: {
         openTitle: "Открытие смены",
@@ -18509,7 +18507,6 @@ export const translations = {
         label: "Check",
         closeConfirm: "This tab has items. Close it?",
         maxReached: "You can open up to 5 tabs",
-        moveLine: "Move to a separate tab",
       },
       shift: {
         openTitle: "Start Shift",

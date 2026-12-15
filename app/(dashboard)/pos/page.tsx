@@ -3,7 +3,7 @@
 import { NumberInput } from '@/components/ui/NumberInput'
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { localYmd } from '@/lib/utils/date'
-import { Search, Plus, Minus, X, Tag, Loader2, Printer, Clock, ScanBarcode, Gift, History, Trash2, UserPlus, User, Percent, StickyNote, AlertTriangle, RotateCcw, SquareSplitHorizontal } from 'lucide-react'
+import { Search, Plus, Minus, X, Tag, Loader2, Printer, Clock, ScanBarcode, Gift, History, Trash2, UserPlus, User, Percent, StickyNote, AlertTriangle, RotateCcw } from 'lucide-react'
 import { toast } from '@/lib/toast'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -845,21 +845,6 @@ export default function POSPage() {
     if (tabs.length >= MAX_TABS) { toast.error(t('pos.tabs.maxReached')); return }
     const id = `tab-${++tabIdRef.current}`
     setTabs(prev => [...prev, createEmptyTab(id)]); setActiveTabId(id)
-  }
-
-  // Moves one cart line (with its bottle) into a new tab, so it can be sold with its
-  // own discount: sell_cart spreads a cheque discount over every line of the cheque.
-  function moveLineToNewTab(key: string) {
-    if (tabs.length >= MAX_TABS) { toast.error(t('pos.tabs.maxReached')); return }
-    const moved = activeTab.cart.filter(l => l.key === key || l.companionOf === key)
-    if (moved.length === 0 || moved.length === activeTab.cart.length) return
-    const id = `tab-${++tabIdRef.current}`
-    const next: OrderTab = { ...createEmptyTab(id), cart: syncBottles(moved, posItems), customerId: activeTab.customerId, paymentMethod: activeTab.paymentMethod }
-    setTabs(prev => [
-      ...prev.map(tb => (tb.id === activeTabId ? { ...tb, cart: syncBottles(tb.cart.filter(l => l.key !== key && l.companionOf !== key), posItems) } : tb)),
-      next,
-    ])
-    setActiveTabId(id)
   }
 
   async function closeTab(id: string) {
@@ -2265,12 +2250,6 @@ export default function POSPage() {
                                   <Gift className="h-4 w-4" />
                                 </button>
                               )}
-                              {tabs.length < MAX_TABS && cart.length > 1 && !line.companionOf && (
-                                <button type="button" onClick={() => moveLineToNewTab(line.key)} aria-label={t('pos.tabs.moveLine')} title={t('pos.tabs.moveLine')}
-                                  className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-                                  <SquareSplitHorizontal className="h-4 w-4" />
-                                </button>
-                              )}
                               <button onClick={() => removeLine(line.key)} aria-label={t('common.delete')} title={t('common.delete')} className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 dark:text-gray-500 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-500 transition-colors">
                                 <X className="h-4 w-4" />
                               </button>
@@ -2589,11 +2568,6 @@ export default function POSPage() {
                             )}
                           >
                             <Gift className="h-4 w-4" />
-                          </button>
-                        )}
-                        {tabs.length < MAX_TABS && cart.length > 1 && !line.companionOf && (
-                          <button type="button" onClick={() => moveLineToNewTab(line.key)} aria-label={t('pos.tabs.moveLine')} title={t('pos.tabs.moveLine')} className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-                            <SquareSplitHorizontal className="h-4 w-4" />
                           </button>
                         )}
                         <button onClick={() => removeLine(line.key)} aria-label={line.companionOf ? t('pos.removeBottle') : undefined} title={line.companionOf ? t('pos.removeBottle') : undefined} className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
