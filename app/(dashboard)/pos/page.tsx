@@ -550,6 +550,9 @@ export default function POSPage() {
   // the server would ignore them, so the editor stays hidden until it is detected
   // (probe effect below, after `shiftOn`).
   const [customPriceOk, setCustomPriceOk] = useState(false)
+  // Text of the price field being edited: it may be empty or partial, so it
+  // must not be overwritten by the automatic price until the field loses focus.
+  const [priceDraft, setPriceDraft] = useState<{ key: string; raw: string } | null>(null)
   const [shiftLoading, setShiftLoading] = useState(true)
 
   // Branch: POS branch = the open shift's branch (locked while the shift is
@@ -1574,8 +1577,10 @@ export default function POSPage() {
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
         )}
-        <NumberInput min={0} value={manual ? line.customPrice : Math.round(shownUnit * 100) / 100}
-          onChange={e => setLineCustomPrice(line.key, e.target.value, listUnit)}
+        <NumberInput min={0} value={priceDraft?.key === line.key ? priceDraft.raw : manual ? line.customPrice : Math.round(shownUnit * 100) / 100}
+          onFocus={e => e.target.select()}
+          onChange={e => { setPriceDraft({ key: line.key, raw: e.target.value }); setLineCustomPrice(line.key, e.target.value, listUnit) }}
+          onBlur={() => setPriceDraft(null)}
           aria-label={t('pos.lineBadge.editPrice')} title={t('pos.lineBadge.editPrice')}
           className={cn('h-7 w-28 rounded-md border bg-white dark:bg-gray-900 px-2 text-right text-sm tabular-nums outline-none focus:border-gray-400 dark:focus:border-gray-500 transition-colors',
             manual ? 'border-gray-400 dark:border-gray-500 text-gray-900 dark:text-gray-100' : 'border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100')} />
@@ -1894,7 +1899,12 @@ export default function POSPage() {
         // uuid back out so the toast names the item instead of a generic error.
         const failedId = error?.message.match(/product_size ([0-9a-f-]{36})/i)?.[1]
         const failedItem = failedId ? posItems.find(p => p.rows.some(r => r.id === failedId)) : undefined
-        toast.error(failedItem ? `${t('pos.noSizesAvailable')}: ${failedItem.productName} (${failedItem.size})` : t('common.error'))
+        if (failedItem) toast.error(`${t('pos.noSizesAvailable')}: ${failedItem.productName} (${failedItem.size})`)
+        else {
+          // Unknown server error: show its text, otherwise it cannot be diagnosed.
+          console.error('[pos] sell_cart:', error)
+          toast.error(t('common.error'), { description: error ? [error.code, error.message, error.details].filter(Boolean).join(' · ') : undefined, duration: 15000 })
+        }
       }
       await refreshStock(touchedRowIds)
       // Promotions may have changed since the page loaded.
