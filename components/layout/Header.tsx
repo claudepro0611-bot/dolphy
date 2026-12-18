@@ -10,6 +10,7 @@ import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/session/SessionContext'
 import { useIsMultiBranch } from '@/lib/session/useBranch'
+import { withDefaultPermissions, type Permissions } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import { PaymentModal } from '@/components/PaymentModal'
 import { ChangePasswordForm } from '@/components/sozlamalar/ChangePasswordForm'
@@ -87,7 +88,13 @@ export function Header({ onMenuClick }: HeaderProps) {
   const isNight = resolvedTheme !== 'light'
   const { isSuperAdmin, profile, company, branches, activeBranchId } = useSession()
   const isMultiBranch = useIsMultiBranch()
-  const breadcrumbTrail = buildBreadcrumbTrail(pathname, t)
+  let breadcrumbTrail = buildBreadcrumbTrail(pathname, t)
+  // A user without the 'dashboard' permission (staff) is not let into the home
+  // page, so the "Bosh sahifa" root crumb is not shown (it was a dead link).
+  // Owner / super admin always see it; while the profile loads it stays hidden.
+  const canSeeDashboard = isSuperAdmin
+    || (!!profile && (profile.role === 'owner' || withDefaultPermissions(profile.permissions as Partial<Permissions> | null).dashboard))
+  if (!canSeeDashboard && breadcrumbTrail[0]?.href === '/dashboard') breadcrumbTrail = breadcrumbTrail.slice(1)
   // Dashboard of a multi-branch company: the active branch name replaces
   // "Bosh sahifa" in the title (no separate branch line inside the page).
   if (pathname === '/dashboard' && isMultiBranch && breadcrumbTrail.length === 1) {

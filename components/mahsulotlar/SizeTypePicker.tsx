@@ -5,14 +5,14 @@
 // turi) are offered; a shop with a single size type (kafel: 'tile') gets no
 // picker at all — the product form saves that type automatically.
 
-import { Droplet, Footprints, Grid3x3, LayoutGrid, Shirt, type LucideIcon } from 'lucide-react'
+import { Droplet, Footprints, Grid3x3, LayoutGrid, Ruler, Shirt, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import type { TranslationKey } from '@/lib/i18n/translations'
 import { useSettings } from '@/lib/useSettings'
-import { getSizesForType, type SizeType } from '@/lib/sizes'
+import { customSizeSetOf, getSizesForType, isCustomSizeType, type BuiltinSizeType, type SizeType } from '@/lib/sizes'
 
-const META: Record<SizeType, { label: TranslationKey; icon: LucideIcon }> = {
+const META: Record<BuiltinSizeType, { label: TranslationKey; icon: LucideIcon }> = {
   clothing: { label: 'sizeType.top', icon: Shirt },
   pants: { label: 'sizeType.pants', icon: Shirt },
   shoe: { label: 'sizeType.shoe', icon: Footprints },
@@ -33,15 +33,18 @@ export function SizeTypePicker({ value, onChange }: { value: SizeType | ''; onCh
       <label className="mb-1 block text-[13px] font-medium text-gray-700 dark:text-gray-300">{t('sizeType.label')}</label>
       <div className={cn('grid gap-1.5', options.length >= 3 ? 'grid-cols-3' : 'grid-cols-2')}>
         {options.map(o => {
-          const Icon = META[o].icon
+          // The shop's own sets are labelled by the name the owner gave them.
+          const custom = isCustomSizeType(o)
+          const Icon = custom ? Ruler : META[o].icon
+          const label = custom ? (customSizeSetOf(o)?.name ?? o) : t(META[o].label)
           return (
             <button key={o} type="button" onClick={() => onChange(value === o ? '' : o)}
-              className={cn('flex h-9 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-medium transition-colors',
+              className={cn('flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 text-[13px] font-medium transition-colors',
                 value === o
                   ? 'border-blue-600 bg-blue-600 text-white'
                   : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800')}>
               <Icon className="h-3.5 w-3.5" />
-              {t(META[o].label)}
+              <span className="truncate">{label}</span>
             </button>
           )
         })}

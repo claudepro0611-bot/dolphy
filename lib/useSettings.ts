@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { getCompanyId } from '@/lib/supabase/helpers'
 import { DEFAULT_RETAIL_CONFIG, resolveRetailConfig, type RetailConfig } from '@/lib/retail-profile'
+import { registerCustomSizeSets } from '@/lib/sizes'
 
 export interface CompanySettings {
   product: {
@@ -42,6 +43,8 @@ const listeners = new Set<(s: CompanySettings) => void>()
 
 function publish(s: CompanySettings) {
   cached = s
+  // Before the listeners run, so a re-rendering screen already sees the shop's own size sets.
+  registerCustomSizeSets(s.retail.customSizeSets)
   settingsFetchedAt = Date.now()
   listeners.forEach(l => l(s))
 }

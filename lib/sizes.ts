@@ -1,4 +1,58 @@
-export type SizeType = 'clothing' | 'pants' | 'shoe' | 'universal' | 'volume' | 'tile'
+export type BuiltinSizeType = 'clothing' | 'pants' | 'shoe' | 'universal' | 'volume' | 'tile'
+/** A size set the shop made itself (Sozlamalar -> Do'kon turi); stored as 'custom:<id>'. */
+export type CustomSizeType = `custom:${string}`
+export type SizeType = BuiltinSizeType | CustomSizeType
+
+// ─── Shop's own size sets ──────────────────────────────────────────────────
+// Kept in company_settings.settings.retail.customSizeSets. The settings loader
+// (lib/useSettings.ts) registers them here, so getSizesForType() stays a plain
+// synchronous lookup for every screen that already calls it.
+
+export interface CustomSizeSet { id: string; name: string; sizes: string[] }
+
+export const CUSTOM_SIZE_PREFIX = 'custom:'
+/** Same pattern as the DB CHECK on products.size_type / product_groups.size_type (migration 20261219000001). */
+export const CUSTOM_SIZE_ID_RE = /^[a-z0-9]{4,24}$/
+
+let customSizeSets = new Map<string, CustomSizeSet>()
+
+export function registerCustomSizeSets(sets: CustomSizeSet[]): void {
+  customSizeSets = new Map(sets.map(s => [s.id, s]))
+}
+
+export function isCustomSizeType(type: string | null | undefined): type is CustomSizeType {
+  return !!type && type.startsWith(CUSTOM_SIZE_PREFIX)
+}
+
+export function customSizeType(id: string): CustomSizeType {
+  return `${CUSTOM_SIZE_PREFIX}${id}`
+}
+
+/** The registered set behind a 'custom:<id>' type, or null (deleted / not loaded yet). */
+export function customSizeSetOf(type: string | null | undefined): CustomSizeSet | null {
+  return isCustomSizeType(type) ? customSizeSets.get(type.slice(CUSTOM_SIZE_PREFIX.length)) ?? null : null
+}
+
+export function newCustomSizeId(): string {
+  return Math.random().toString(36).slice(2, 10).padEnd(8, '0')
+}
+
+/**
+ * Text typed by the owner ("110/100, 120/110" or one per line) -> clean list:
+ * trimmed, canonical spelling, duplicates (by sizeKey) dropped, order kept.
+ */
+export function parseSizeList(text: string): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const part of text.split(/[,;\n]+/)) {
+    const s = normalizeSize(part)
+    const k = sizeKey(s)
+    if (!s || s.length > 20 || seen.has(k)) continue
+    seen.add(k)
+    out.push(s)
+  }
+  return out
+}
 
 // Canonical spelling: 2XL / 3XL (not XXL / XXXL) - see normalizeSize().
 export const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']
@@ -52,6 +106,7 @@ export function formatVolume(ml: number): string {
 }
 
 export function getSizesForType(sizeType: SizeType | null | undefined): string[] {
+  if (isCustomSizeType(sizeType)) return customSizeSetOf(sizeType)?.sizes ?? []
   if (sizeType === 'shoe') return SHOE_SIZES
   if (sizeType === 'pants') return PANTS_SIZES
   if (sizeType === 'universal') return [...CLOTHING_SIZES, ...SHOE_SIZES]
