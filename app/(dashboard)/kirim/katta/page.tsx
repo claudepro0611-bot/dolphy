@@ -21,8 +21,9 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useSettings } from '@/lib/useSettings'
-import { sizesEnabled } from '@/lib/retail-profile'
-import { NO_SIZE, getSizesForType, resolveSize, uniqueSizes, type SizeType } from '@/lib/sizes'
+import { effectiveSizeType, sizesEnabled } from '@/lib/retail-profile'
+import { OptionCombo } from '@/components/kirim/OptionCombo'
+import { NO_SIZE, getSizesForType, isCustomSizeType, resolveSize, uniqueSizes, type SizeType } from '@/lib/sizes'
 import { resolveColor } from '@/lib/colors'
 import { formatQty, roundQty } from '@/lib/qty'
 import { normalizeUnit, unitLabel, type RetailUnit } from '@/lib/units'
@@ -84,6 +85,8 @@ export default function BulkKirimPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [warehouses, setWarehouses] = useState<Warehouse[]>([])
   const [variantSizes, setVariantSizes] = useState<Map<string, string[]>>(new Map())
+  // product_groups.size_type by group name: the size set of a product that has none of its own.
+  const [groupSizeTypes, setGroupSizeTypes] = useState<Map<string, SizeType>>(new Map())
   const [loading, setLoading] = useState(true)
   const [warehouseId, setWarehouseId] = useState('')
   const [date, setDate] = useState(localYmd())
@@ -111,7 +114,8 @@ export default function BulkKirimPage() {
       supabase.from('suppliers').select('id, name, price_list_id').order('name'),
       supabase.from('warehouses').select('id, name, branch_id').order('created_at'),
       fetchAllRows<{ product_id: string; size: string }>((from, to) => supabase.from('product_sizes').select('product_id, size').order('id').range(from, to)),
-    ]).then(([p, s, w, sz]) => {
+      supabase.from('product_groups').select('name, size_type'),
+    ]).then(([p, s, w, sz, pg]) => {
       setProducts(p.data.map(x => ({ id: x.id, name: x.name, sku: x.sku ?? '', category: x.category ?? '', colors: x.colors ?? [], sizeType: (x.size_type as SizeType | null) ?? null, unit: normalizeUnit(x.unit), pack: toTilePack(x.box_m2, x.box_pcs) })))
       setSuppliers(((s.data ?? []) as Supplier[]))
       const wl = scope((w.data ?? []) as Warehouse[])
@@ -125,6 +129,7 @@ export default function BulkKirimPage() {
         m.set(r.product_id, list)
       }
       setVariantSizes(m)
+      setGroupSizeTypes(new Map(((pg.data ?? []) as { name: string; size_type: string | null }[]).filter(x => x.size_type).map(x => [x.name, x.size_type as SizeType])))
       setLoading(false)
     })
   }, [scope])
@@ -557,7 +562,15 @@ export default function BulkKirimPage() {
         {checked.map((c, gi) => {
           const { g } = c
           const p = productById.get(g.productId)
-          const sizeList = uniqueSizes([...(variantSizes.get(g.productId) ?? []), ...(p?.sizeType ? getSizesForType(p.sizeType) : [])])
+          // Offered sizes: the product's variants, the set of its size type (own, else group, else shop default) and,
+          // unless it uses one of the firm's own sets, the firm's own sets too (so a freshly made set is always reachable).
+          const sizeType = effectiveSizeType(settings.retail, p?.sizeType, groupSizeTypes.get(p?.category ?? '') ?? null)
+          const sizeList = uniqueSizes([
+            ...(variantSizes.get(g.productId) ?? []),
+            ...getSizesForType(sizeType),
+            ...(isCustomSizeType(sizeType) ? [] : settings.retail.customSizeSets.flatMap(cs => cs.sizes)),
+          ])
+          const colorList = p?.colors ?? []
           const selCount = g.options.filter(o => selected.has(o.key)).length
           const allSel = g.options.length > 0 && selCount === g.options.length
           const groupBad = showErrors && c.used && c.groupErr.length > 0
@@ -641,13 +654,13 @@ export default function BulkKirimPage() {
                           {colorsOn && (
                             <label className="block">
                               <span className={lbl}>{t('bulkKirim.col.color')}</span>
-                              <input list={`colors-${g.key}`} {...inp('color')} />
+                              <OptionCombo options={colorList} onPick={v => patchOpt(g.key, o.key, { color: v })} {...inp('color')} />
                             </label>
                           )}
                           {sizesOn && (
                             <label className="block">
                               <span className={lbl}>{t('bulkKirim.col.size')} *</span>
-                              <input list={`sizes-${g.key}`} {...inp('size')} />
+                              <OptionCombo options={sizeList} onPick={v => patchOpt(g.key, o.key, { size: v })} {...inp('size')} />
                             </label>
                           )}
                           <label className="block">
@@ -709,8 +722,6 @@ export default function BulkKirimPage() {
                       </Fragment>
                     )
                   })}
-                  {colorsOn && <datalist id={`colors-${g.key}`}>{(p?.colors ?? []).map(col => <option key={col} value={col} />)}</datalist>}
-                  {sizesOn && <datalist id={`sizes-${g.key}`}>{sizeList.map(s => <option key={s} value={s} />)}</datalist>}
                   <button type="button" onClick={() => addOption(g.key)}
                     className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-100">
                     <Plus className="h-3.5 w-3.5" /> {t('bulkKirim.addOption')}
