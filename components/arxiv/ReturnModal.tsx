@@ -103,7 +103,7 @@ export function ReturnModal({ transactionId, items, onOpenChange, onReturned }: 
 
   return (
     <Dialog open={!!transactionId} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('arxiv.returnModal.title')}</DialogTitle>
         </DialogHeader>
@@ -123,7 +123,8 @@ export function ReturnModal({ transactionId, items, onOpenChange, onReturned }: 
                 )}
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{item.productName}{item.variant && <span className="ml-1.5 font-normal text-gray-500 dark:text-gray-400">{item.variant}</span>}</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">{item.productName}</p>
+                  {item.variant && <p className="text-xs font-medium text-gray-600 dark:text-gray-300 break-words">{item.variant}</p>}
                   <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
                     {!item.returnable
                       ? t('arxiv.returnModal.legacyLineNotice')

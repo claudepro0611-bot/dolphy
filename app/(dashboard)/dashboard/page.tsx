@@ -27,7 +27,6 @@ import { usePaymentStatus } from '@/lib/usePaymentStatus'
 import { useSession } from '@/lib/session/SessionContext'
 import { useSettings } from '@/lib/useSettings'
 import { useBranchFilter, useIsMultiBranch } from '@/lib/session/useBranch'
-import { BranchScopeLabel } from '@/components/reports/BranchScopeLabel'
 import { formatDate, formatDateTime } from '@/lib/utils/formatters'
 import { businessDay } from '@/lib/utils/date'
 import { formatQty } from '@/lib/qty'
@@ -723,12 +722,7 @@ function RetailDashboardPage() {
       )}
 
       {/* Header + toolbar row */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="sr-only">{t('dashboard.title')}</h1>
-          <BranchScopeLabel className="mt-1" />
-        </div>
-      </div>
+      <h1 className="sr-only">{t('dashboard.title')}</h1>
 
       {/* ── Filter bar ── */}
       <DashboardFilterBar

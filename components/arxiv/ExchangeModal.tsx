@@ -183,7 +183,7 @@ export function ExchangeModal({ target, items, onOpenChange, onDone }: {
 
   return (
     <Dialog open={open} onOpenChange={o => { if (!saving) onOpenChange(o) }}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader><DialogTitle>{t('posAudit.exchange.title')}</DialogTitle></DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2 max-h-[60vh] overflow-y-auto pr-1">
           {/* Taken back */}
@@ -196,7 +196,8 @@ export function ExchangeModal({ target, items, onOpenChange, onDone }: {
               return (
                 <div key={item.id} className={cn('flex items-center justify-between gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2', !can && 'opacity-50')}>
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-gray-900 dark:text-gray-100">{item.productName}{item.variant && <span className="ml-1 text-gray-500 dark:text-gray-400">{item.variant}</span>}</p>
+                    <p className="break-words text-sm text-gray-900 dark:text-gray-100">{item.productName}</p>
+                    {item.variant && <p className="break-words text-xs font-medium text-gray-600 dark:text-gray-300">{item.variant}</p>}
                     <p className="text-xs text-gray-400 dark:text-gray-500 tabular-nums">{formatQty(remaining)}{item.unit ? ` ${item.unit}` : ''}{item.price !== undefined ? ` · ${formatPrice(item.price)}` : ''}</p>
                     {q > 0 && item.pack && <p className="text-xs font-medium text-blue-600 dark:text-blue-400 tabular-nums">{packText(q, item.pack, item.unit ?? '')}</p>}
                   </div>
@@ -215,9 +216,11 @@ export function ExchangeModal({ target, items, onOpenChange, onDone }: {
           {/* Given */}
           <div className="min-w-0 space-y-2">
             <p className="text-[13px] font-medium text-gray-700 dark:text-gray-300">{t('posAudit.exchange.give')}</p>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('posAudit.exchange.search')} className={cn(inputCls, 'pl-8')} />
+            <div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('posAudit.exchange.search')} className={cn(inputCls, 'pl-8')} />
+              </div>
               {query.trim() && (
                 <div className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg">
                   {goodsLoading ? (
@@ -228,7 +231,8 @@ export function ExchangeModal({ target, items, onOpenChange, onDone }: {
                     <button key={g.id} type="button" onClick={() => addGoods(g)}
                       className="flex w-full items-center justify-between gap-2 border-b border-gray-100 dark:border-gray-800 px-3 py-2 text-left last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
                       <span className="min-w-0">
-                        <span className="block truncate text-sm text-gray-900 dark:text-gray-100">{g.name}{g.variant && <span className="ml-1 text-gray-500 dark:text-gray-400">{g.variant}</span>}</span>
+                        <span className="block break-words text-sm text-gray-900 dark:text-gray-100">{g.name}</span>
+                        {g.variant && <span className="block break-words text-xs font-medium text-gray-600 dark:text-gray-300">{g.variant}</span>}
                         <span className="block text-xs text-gray-400 dark:text-gray-500 tabular-nums">{formatQty(g.stock)} {unitLabel(g.unit, language)}</span>
                       </span>
                       <span className="shrink-0 text-sm tabular-nums text-gray-700 dark:text-gray-300">{formatPrice(g.price)}</span>
@@ -240,7 +244,8 @@ export function ExchangeModal({ target, items, onOpenChange, onDone }: {
             {lines.map(l => (
               <div key={l.goods.id} className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm text-gray-900 dark:text-gray-100">{l.goods.name}{l.goods.variant && <span className="ml-1 text-gray-500 dark:text-gray-400">{l.goods.variant}</span>}</p>
+                  <p className="break-words text-sm text-gray-900 dark:text-gray-100">{l.goods.name}</p>
+                  {l.goods.variant && <p className="break-words text-xs font-medium text-gray-600 dark:text-gray-300">{l.goods.variant}</p>}
                   <p className="text-xs text-gray-400 dark:text-gray-500 tabular-nums">{formatPrice(l.goods.price)} / {unitLabel(l.goods.unit, language)}</p>
                   {goodsPack(l.goods) && <p className="text-xs font-medium text-blue-600 dark:text-blue-400 tabular-nums">{packText(l.quantity, goodsPack(l.goods), unitLabel(l.goods.unit, language))}</p>}
                 </div>

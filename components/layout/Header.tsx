@@ -9,6 +9,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { createClient } from '@/lib/supabase/client'
 import { useSession } from '@/lib/session/SessionContext'
+import { useIsMultiBranch } from '@/lib/session/useBranch'
 import { cn } from '@/lib/utils'
 import { PaymentModal } from '@/components/PaymentModal'
 import { ChangePasswordForm } from '@/components/sozlamalar/ChangePasswordForm'
@@ -84,8 +85,15 @@ export function Header({ onMenuClick }: HeaderProps) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
   const isNight = resolvedTheme !== 'light'
+  const { isSuperAdmin, profile, company, branches, activeBranchId } = useSession()
+  const isMultiBranch = useIsMultiBranch()
   const breadcrumbTrail = buildBreadcrumbTrail(pathname, t)
-  const { isSuperAdmin, profile, company } = useSession()
+  // Dashboard of a multi-branch company: the active branch name replaces
+  // "Bosh sahifa" in the title (no separate branch line inside the page).
+  if (pathname === '/dashboard' && isMultiBranch && breadcrumbTrail.length === 1) {
+    const branchName = activeBranchId ? branches.find(b => b.id === activeBranchId)?.name : null
+    breadcrumbTrail[0] = { label: branchName ?? t('branchReports.allBranches') }
+  }
   const companyName = company?.name || ''
   const userName = profile?.fullName || ''
   const balance = company?.balance ?? 0
