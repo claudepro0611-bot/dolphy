@@ -22,6 +22,7 @@ import { ChangeLoginForm } from '@/components/sozlamalar/ChangeLoginForm'
 import { confirmAction } from '@/lib/confirm'
 import { PeriodLockCard } from '@/components/settings/PeriodLockCard'
 import { LabelSettingsCard } from '@/components/settings/LabelSettingsCard'
+import { CustomSizeSetsCard } from '@/components/sozlamalar/CustomSizeSets'
 import { DiscountLimitCard } from '@/components/settings/DiscountLimitCard'
 
 const segCls = (active: boolean) =>
@@ -358,6 +359,8 @@ export default function SettingsPage() {
               </div>
             </Card>
           )}
+
+          {activeTab === 'store' && isOwner && <CustomSizeSetsCard />}
 
           {activeTab === 'store' && isOwner && features.gifts && (
             <Card title={t('settings.gift.title')} description={t('settings.gift.description')}>
