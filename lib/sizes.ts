@@ -22,7 +22,8 @@ export function registerCustomSizeSets(sets: CustomSizeSet[]): void {
 
 /**
  * Piece goods inside a shop that otherwise sells by size or by ml (e.g. empty
- * bottles in a perfume shop): no size grid, stock is counted in 'dona'. Stored
+ * bottles in a perfume shop): sized by volume (5 ml, 10 ml ...), but stock is
+ * counted in 'dona'. Stored
  * like a custom set ('custom:<id>', so the DB CHECK accepts it) with a reserved
  * id that newCustomSizeId() can never produce.
  */
@@ -114,6 +115,7 @@ export function formatVolume(ml: number): string {
 }
 
 export function getSizesForType(sizeType: SizeType | null | undefined): string[] {
+  if (sizeType === PIECE_SIZE_TYPE) return VOLUME_SIZES
   if (isCustomSizeType(sizeType)) return customSizeSetOf(sizeType)?.sizes ?? []
   if (sizeType === 'shoe') return SHOE_SIZES
   if (sizeType === 'pants') return PANTS_SIZES

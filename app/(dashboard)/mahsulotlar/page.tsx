@@ -1404,7 +1404,7 @@ export default function MahsulotlarPage() {
                 </label>
               )}
             </div>
-            {editProduct && bottlesEnabled && <CompanionSection productId={editProduct.id} />}
+            {editProduct && bottlesEnabled && editForm.sizeType !== PIECE_SIZE_TYPE && !(!editForm.sizeType && groupSizeType.get(editForm.category) === PIECE_SIZE_TYPE) && <CompanionSection productId={editProduct.id} />}
             {(colorsEnabled || editForm.colors.length > 0) && (
             <div>
               <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-2">{t(isTileShop ? 'settings.shop.tile.colors' : 'products.modal.colors')}</label>
