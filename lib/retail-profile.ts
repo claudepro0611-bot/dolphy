@@ -11,7 +11,7 @@
 // Missing / malformed config resolves to the 'mixed' preset (everything on),
 // which is exactly how every firm behaved before this existed.
 
-import { CUSTOM_SIZE_ID_RE, customSizeType, type BuiltinSizeType, type CustomSizeSet, type SizeType } from '@/lib/sizes'
+import { CUSTOM_SIZE_ID_RE, PIECE_SIZE_TYPE, customSizeType, type BuiltinSizeType, type CustomSizeSet, type SizeType } from '@/lib/sizes'
 
 export type RetailProfile = 'clothing' | 'shoe' | 'perfume' | 'food' | 'tile' | 'mixed'
 
@@ -201,6 +201,8 @@ export function defaultSizeType(cfg: RetailConfig): SizeType {
  * gets XS..3XL offered.
  */
 export function effectiveSizeType(cfg: RetailConfig, productType?: SizeType | null, groupType?: SizeType | null): SizeType {
+  // Piece goods are a property of the product (or its group), not one of the shop's size types.
+  if (productType === PIECE_SIZE_TYPE || (!productType && groupType === PIECE_SIZE_TYPE)) return PIECE_SIZE_TYPE
   if (productType && cfg.sizeTypes.includes(productType)) return productType
   if (groupType && cfg.sizeTypes.includes(groupType)) return groupType
   return defaultSizeType(cfg)

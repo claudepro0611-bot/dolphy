@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { localYmd } from '@/lib/utils/date'
 import type { SizeType } from '@/lib/sizes'
+import { PIECE_SIZE_TYPE } from '@/lib/sizes'
 import type { TranslationKey } from '@/lib/i18n/translations'
 import { ImportModal } from '@/components/mahsulotlar/ImportModal'
 import { BarcodeModal } from '@/components/mahsulotlar/BarcodeModal'
@@ -470,7 +471,8 @@ export default function MahsulotlarPage() {
   const groupSizeType = useMemo(() => new Map(groups.map(g => [g.name, g.sizeType])), [groups])
   const unitOf = useCallback((p: ProductListItem): Unit => {
     const u = p.unit ?? 'dona'
-    return u === 'dona' && groupSizeType.get(p.category) === 'volume' ? 'ml' : u
+    const piece = p.sizeType === PIECE_SIZE_TYPE || (!p.sizeType && groupSizeType.get(p.category) === PIECE_SIZE_TYPE)
+    return u === 'dona' && !piece && groupSizeType.get(p.category) === 'volume' ? 'ml' : u
   }, [groupSizeType])
   const unitLabel = (u: Unit) => retailUnitLabel(u, language)
 
@@ -678,7 +680,9 @@ export default function MahsulotlarPage() {
         ...(aliasesOn ? { aliases: addForm.aliases } : {}),
         // Units off: the RPC stores the 'dona' default.
         ...(unitsOn ? { unit: addForm.unit } : {}),
-        ...(sizesOn && (addForm.sizeType || onlyType) ? { size_type: addForm.sizeType || onlyType } : {}),
+        ...(sizesOn && (addForm.sizeType || onlyType)
+          ? { size_type: addForm.sizeType || (groupSizeType.get(addForm.category) === PIECE_SIZE_TYPE ? PIECE_SIZE_TYPE : onlyType) }
+          : {}),
         ...(countriesOn && addForm.country ? { country: addForm.country } : {}),
         ...(brandsOn && addForm.brand.trim() ? { brand: addForm.brand } : {}),
       } as never,
@@ -1205,7 +1209,7 @@ export default function MahsulotlarPage() {
               </div>
             )}
             {sizesOn && (
-              <SizeTypePicker value={addForm.sizeType} onChange={v => setAddForm(f => ({ ...f, sizeType: v }))} />
+              <SizeTypePicker value={addForm.sizeType} groupType={groupSizeType.get(addForm.category)} onChange={v => setAddForm(f => ({ ...f, sizeType: v }))} />
             )}
             {countriesOn && (
               <div>
@@ -1363,7 +1367,7 @@ export default function MahsulotlarPage() {
               </div>
             )}
             {sizesOn && (
-              <SizeTypePicker value={editForm.sizeType} onChange={v => setEditForm(f => ({ ...f, sizeType: v }))} />
+              <SizeTypePicker value={editForm.sizeType} groupType={groupSizeType.get(editForm.category)} onChange={v => setEditForm(f => ({ ...f, sizeType: v }))} />
             )}
             {countriesOn && (
               <div>

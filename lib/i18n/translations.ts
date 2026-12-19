@@ -27,6 +27,9 @@ export const translations = {
       shoe: "Oyoq kiyim",
       sizes: "O'lchamlar",
       groupDefault: "Tanlanmasa — guruhning o'lchamlari ishlatiladi",
+      countAs: "Hisoblash birligi",
+      countMl: "ml (atir)",
+      countPiece: "dona (idish)",
     },
     bulkKirim: {
       title: "Katta miqdorda kirim",
@@ -7252,6 +7255,9 @@ export const translations = {
       shoe: "Обувь",
       sizes: "Размеры",
       groupDefault: "Не выбрано — размеры группы",
+      countAs: "Единица учёта",
+      countMl: "мл (духи)",
+      countPiece: "шт (флаконы)",
     },
     bulkKirim: {
       title: "Приход партией",
@@ -14474,6 +14480,9 @@ export const translations = {
       shoe: "Shoes",
       sizes: "Sizes",
       groupDefault: "Not set — the group's sizes are used",
+      countAs: "Counted in",
+      countMl: "ml (perfume)",
+      countPiece: "pieces (bottles)",
     },
     bulkKirim: {
       title: "Bulk stock-in",

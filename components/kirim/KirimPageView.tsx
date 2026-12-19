@@ -28,7 +28,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useSettings } from '@/lib/useSettings'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import type { StockInEntry, Product } from '@/lib/types'
-import { type SizeType, getSizesForType, PER_ML_SIZE, NO_SIZE, isNoSize, sizeLabel, resolveSize, sizeKey, uniqueSizes } from '@/lib/sizes'
+import { type SizeType, getSizesForType, PER_ML_SIZE, PIECE_SIZE_TYPE, NO_SIZE, isNoSize, sizeLabel, resolveSize, sizeKey, uniqueSizes } from '@/lib/sizes'
 import { defaultSizeType, effectiveSizeType, sizesEnabled } from '@/lib/retail-profile'
 import { isFractionalUnit, unitLabel, type RetailUnit } from '@/lib/units'
 import { useProductUnits } from '@/lib/useProductUnits'
@@ -510,7 +510,10 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
   // A product that already has real sizes keeps its grid even after the shop
   // switched sizes off (switching profile never hides or forks stock).
   const hasSizedVariant = selectedVariants.some(r => !isNoSize(r.size))
-  const noSize = !!selectedProduct && (sizesOn ? (selectedVariants.length > 0 && !hasSizedVariant) : !hasSizedVariant)
+  // Piece goods (bottles in a perfume shop): one '-' variant, counted in dona.
+  const isPiece = !!selectedProduct && !hasSizedVariant
+    && effectiveSizeType(companySettings.retail, selectedProduct.sizeType, categoryToSizeType.get(selectedProduct.category)) === PIECE_SIZE_TYPE
+  const noSize = !!selectedProduct && (isPiece || (sizesOn ? (selectedVariants.length > 0 && !hasSizedVariant) : !hasSizedVariant))
   // Group size type; a product without a group falls back to the first
   // size type the shop allows (clothing for legacy firms).
   const fallbackSizeType: SizeType = defaultSizeType(companySettings.retail)

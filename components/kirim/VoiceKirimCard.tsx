@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils'
 import { branchAwareErrorKey, useWarehouseScope } from '@/lib/branchStock'
 import { useBranchFilter } from '@/lib/session/useBranch'
 import { fetchSuppliers, type Supplier } from '@/lib/suppliers'
-import { CLOTHING_SIZES, PER_ML_SIZE, SHOE_SIZES, VOLUME_SIZES, getSizesForType, sortSizes, type SizeType } from '@/lib/sizes'
+import { CLOTHING_SIZES, NO_SIZE, PER_ML_SIZE, PIECE_SIZE_TYPE, SHOE_SIZES, VOLUME_SIZES, getSizesForType, sortSizes, type SizeType } from '@/lib/sizes'
 import type { WarehouseType } from '@/lib/warehouses'
 import { fillText } from '@/lib/production-controls'
 import { detectVariant, type LocalCatalog } from '@/lib/voice-local'
@@ -219,7 +219,7 @@ export function VoiceKirimCard({ command, missing, confidence, catalog, onCancel
     const p = productById.get(productId)
     if (!p) return []
     const sizeType = effectiveSizeType(retailCfg, undefined, sizeTypeByCategory.get(p.category))
-    const sizes = sizeType === 'volume' ? [PER_ML_SIZE] : getSizesForType(sizeType)
+    const sizes = sizeType === 'volume' ? [PER_ML_SIZE] : sizeType === PIECE_SIZE_TYPE ? [NO_SIZE] : getSizesForType(sizeType)
     const colors = p.colors.length ? p.colors : ['']
     const seen = new Map<string, Variant>()
     for (const c of colors) for (const s of sizes) seen.set(variantKey(s, c), { key: variantKey(s, c), size: s, color: c })

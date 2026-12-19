@@ -23,7 +23,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useSettings } from '@/lib/useSettings'
 import { effectiveSizeType, sizesEnabled } from '@/lib/retail-profile'
 import { OptionCombo } from '@/components/kirim/OptionCombo'
-import { NO_SIZE, getSizesForType, isCustomSizeType, resolveSize, uniqueSizes, type SizeType } from '@/lib/sizes'
+import { NO_SIZE, PIECE_SIZE_TYPE, getSizesForType, isCustomSizeType, resolveSize, uniqueSizes, type SizeType } from '@/lib/sizes'
 import { resolveColor } from '@/lib/colors'
 import { formatQty, roundQty } from '@/lib/qty'
 import { normalizeUnit, unitLabel, type RetailUnit } from '@/lib/units'
@@ -155,6 +155,12 @@ export default function BulkKirimPage() {
 
   // XXL / 2XL and 'qora' / 'Qora' are one size / colour: the spelling the product
   // already uses wins (no forked variants), else the canonical form (2XL).
+  /** Piece goods (no size, counted in dona), e.g. bottles in a perfume shop. */
+  function isPiece(productId: string): boolean {
+    const p = productById.get(productId)
+    if (!p || (variantSizes.get(productId)?.length ?? 0) > 0) return false
+    return effectiveSizeType(settings.retail, p.sizeType, groupSizeTypes.get(p.category) ?? null) === PIECE_SIZE_TYPE
+  }
   const sizeOf = (productId: string, raw: string) => resolveSize(raw, variantSizes.get(productId) ?? [])
   const colorOf = (productId: string, raw: string) => resolveColor(raw, productById.get(productId)?.colors ?? [])
 
@@ -248,7 +254,7 @@ export default function BulkKirimPage() {
       const buy = o.buy.trim() === '' ? listBuyOf(g.supplierId, g.productId) ?? 0 : num(o.buy)
       const sell = o.sell.trim() === '' ? null : num(o.sell)
       const bad: Partial<Record<Field, string>> = {}
-      if (sizesOn && !o.size.trim()) bad.size = t('bulkKirim.err.size')
+      if (sizesOn && !isPiece(g.productId) && !o.size.trim()) bad.size = t('bulkKirim.err.size')
       if (!Number.isFinite(qty) || qty <= 0) bad.qty = t('bulkKirim.err.qty')
       if (!Number.isFinite(buy) || buy < 0) bad.buy = t('bulkKirim.err.buy')
       if (sell !== null && (!Number.isFinite(sell) || sell < 0)) bad.sell = t('bulkKirim.err.sell')
@@ -450,7 +456,7 @@ export default function BulkKirimPage() {
       const sup = suppliers.find(s => s.id === g.supplierId)
       return {
         product_id: p.id, product_name: p.name, category: p.category,
-        size: sizesOn ? sizeOf(p.id, o.size) : NO_SIZE, color: colorsOn ? colorOf(p.id, o.color) : '',
+        size: sizesOn && !isPiece(p.id) ? sizeOf(p.id, o.size) : NO_SIZE, color: colorsOn ? colorOf(p.id, o.color) : '',
         quantity: Math.round(qty * 1000) / 1000, purchase_price: buy, selling_price: sell,
         warehouse_id: warehouseId,
         supplier: entryType === 'opening' ? '' : sup?.name ?? '',
@@ -470,7 +476,7 @@ export default function BulkKirimPage() {
       const { data: sizeRows } = await supabase.from('product_sizes').select('id, product_id, size, color, barcode')
         .eq('warehouse_id', warehouseId).in('product_id', ids)
       for (const l of withBarcode) {
-        const size = sizesOn ? sizeOf(l.g.productId, l.o.size) : NO_SIZE
+        const size = sizesOn && !isPiece(l.g.productId) ? sizeOf(l.g.productId, l.o.size) : NO_SIZE
         const color = colorsOn ? colorOf(l.g.productId, l.o.color) : ''
         const ps = (sizeRows ?? []).find(x => x.product_id === l.g.productId && x.size === size && (x.color ?? '') === color)
         if (!ps || ps.barcode === l.o.barcode.trim()) { if (!ps) barcodeErrors++; continue }
@@ -660,7 +666,9 @@ export default function BulkKirimPage() {
                           {sizesOn && (
                             <label className="block">
                               <span className={lbl}>{t('bulkKirim.col.size')} *</span>
-                              <OptionCombo options={sizeList} onPick={v => patchOpt(g.key, o.key, { size: v })} {...inp('size')} />
+                              {isPiece(g.productId)
+                                ? <input {...inp('size')} value={unitLabel('dona', language)} readOnly />
+                                : <OptionCombo options={sizeList} onPick={v => patchOpt(g.key, o.key, { size: v })} {...inp('size')} />}
                             </label>
                           )}
                           <label className="block">

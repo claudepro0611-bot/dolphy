@@ -20,6 +20,14 @@ export function registerCustomSizeSets(sets: CustomSizeSet[]): void {
   customSizeSets = new Map(sets.map(s => [s.id, s]))
 }
 
+/**
+ * Piece goods inside a shop that otherwise sells by size or by ml (e.g. empty
+ * bottles in a perfume shop): no size grid, stock is counted in 'dona'. Stored
+ * like a custom set ('custom:<id>', so the DB CHECK accepts it) with a reserved
+ * id that newCustomSizeId() can never produce.
+ */
+export const PIECE_SIZE_TYPE = 'custom:dona' as const
+
 export function isCustomSizeType(type: string | null | undefined): type is CustomSizeType {
   return !!type && type.startsWith(CUSTOM_SIZE_PREFIX)
 }
