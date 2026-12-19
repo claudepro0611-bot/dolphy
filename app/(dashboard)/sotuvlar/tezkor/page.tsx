@@ -29,6 +29,8 @@ import { NumberInput } from '@/components/ui/NumberInput'
 import { DateInput } from '@/components/ui/date-input'
 
 const fieldCls = 'h-9 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-gray-100 outline-none focus:border-gray-400 dark:focus:border-gray-500 transition-colors'
+// Phone layout: tall fields with 16px text (no zoom on focus), full-width numbers.
+const bigCls = 'h-11 text-base tabular-nums'
 const labelCls = 'mb-1 block text-[13px] font-medium text-gray-700 dark:text-gray-300'
 const cardCls = 'rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm'
 
@@ -188,7 +190,7 @@ export default function QuickSalePage() {
 
   return (
     <div className="space-y-5">
-      <Link href="/sotuvlar" className="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+      <Link href="/sotuvlar" data-app-hide className="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
         <ArrowLeft className="h-4 w-4" /> {t('sidebar.sales')}
       </Link>
       <h1 className="sr-only">{t('prodDilbah.quickSale')}</h1>
@@ -221,7 +223,50 @@ export default function QuickSalePage() {
             {loading ? <Loader2 className="h-5 w-5 animate-spin text-gray-400" /> : t('production.receipts.noItems')}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Phone: one card per line; the table needs a wide screen. */}
+          <ul className="divide-y divide-gray-100 dark:divide-gray-800 sm:hidden">
+            {computed.map(c => {
+              const unit = c.v ? unitOf(c.v.productId) : 'dona'
+              return (
+                <li key={c.variantId} className="space-y-3 px-4 py-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-base font-semibold leading-snug text-gray-900 dark:text-gray-100">{c.v?.name ?? '—'}</p>
+                      <p className="text-[13px] text-gray-500 dark:text-gray-400">
+                        {[c.v?.category, c.v && c.v.size !== '-' ? c.v.size : '', c.v?.color].filter(Boolean).join(' · ')}
+                      </p>
+                      <p className={cn('mt-0.5 text-[13px] tabular-nums', c.over ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>
+                        {t('production.common.stockLeft')}: {roundQty(c.v?.stock ?? 0)} {c.v ? labelOf(c.v.productId) : ''}
+                      </p>
+                    </div>
+                    <button type="button" onClick={() => setLines(prev => prev.filter(l => l.variantId !== c.variantId))} aria-label={t('production.common.remove')}
+                      className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:text-red-600 dark:hover:text-red-400">
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-[2fr_3fr] gap-3">
+                    <label className="block">
+                      <span className={labelCls}>{t('production.common.qty')}</span>
+                      <NumberInput inputMode="decimal" value={c.qty} placeholder="0"
+                        onChange={e => setLine(c.variantId, { qty: isFractionalUnit(unit) ? cleanQtyInput(e.target.value) : e.target.value.replace(/\D/g, '') })}
+                        className={cn(fieldCls, bigCls, c.over && 'border-red-300 dark:border-red-800')} />
+                    </label>
+                    <label className="block">
+                      <span className={labelCls}>{t('production.common.price')}</span>
+                      <NumberInput inputMode="decimal" value={c.price} placeholder="0"
+                        onChange={e => setLine(c.variantId, { price: e.target.value })} className={cn(fieldCls, bigCls)} />
+                    </label>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[13px] text-gray-500 dark:text-gray-400">{t('production.common.total')}</span>
+                    <span className="text-lg font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatPrice(c.total)}</span>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 dark:border-gray-800 text-gray-500 dark:text-gray-400">
@@ -274,6 +319,7 @@ export default function QuickSalePage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -287,14 +333,14 @@ export default function QuickSalePage() {
       <div className={cn(cardCls, 'flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6')}>
         <div>
           <p className="text-sm text-gray-500 dark:text-gray-400">{t('production.common.total')} · {filled.length} / {lines.length}</p>
-          <p className="text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatPrice(total)}</p>
+          <p className="text-2xl sm:text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatPrice(total)}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link href="/sotuvlar" className="rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+        <div className="grid w-full grid-cols-[1fr_2fr] gap-2 sm:flex sm:w-auto sm:items-center">
+          <Link href="/sotuvlar" className="flex h-12 items-center justify-center sm:h-auto rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
             {t('common.cancel')}
           </Link>
           <button type="button" onClick={save} disabled={!canSave}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50">
+            className="inline-flex h-12 items-center justify-center gap-2 sm:h-auto rounded-lg bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('common.save')}
           </button>
         </div>
