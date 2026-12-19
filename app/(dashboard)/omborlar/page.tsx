@@ -87,6 +87,8 @@ export default function OmborlarPage() {
     return map
   }, [sizeRows])
 
+  // The list follows the header's branch; the limit below stays company-wide.
+  const shown = multiBranch && activeBranchId ? warehouses.filter(w => w.branch_id === activeBranchId) : warehouses
   const limitReached = warehouses.length >= warehouseLimit
 
   function openAdd() {
@@ -174,7 +176,7 @@ export default function OmborlarPage() {
           <div className="flex items-center justify-center gap-2 px-4 py-16 text-sm text-gray-400 dark:text-gray-500">
             <Loader2 className="h-4 w-4 animate-spin" />{t('common.loading')}
           </div>
-        ) : warehouses.length === 0 ? (
+        ) : shown.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-4 py-16 text-sm text-gray-400 dark:text-gray-500">
             <Warehouse className="h-6 w-6 text-gray-300 dark:text-gray-600" />
             {t('warehouses.empty')}
@@ -193,7 +195,7 @@ export default function OmborlarPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {warehouses.map(w => {
+                  {shown.map(w => {
                     const canDelete = (refCount.get(w.id) ?? 0) === 0
                     return (
                       <tr
@@ -264,7 +266,7 @@ export default function OmborlarPage() {
               </table>
             </div>
             <div className="border-t border-gray-100 dark:border-gray-800 px-4 py-3 text-xs text-gray-400 dark:text-gray-500 tabular-nums">
-              {warehouses.length} / {warehouses.length} {t('warehouses.shownSuffix')}
+              {shown.length} / {shown.length} {t('warehouses.shownSuffix')}
             </div>
           </>
         )}
