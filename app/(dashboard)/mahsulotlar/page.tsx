@@ -641,7 +641,7 @@ export default function MahsulotlarPage() {
   }
 
   async function saveAdd() {
-    if (!addForm.name.trim() || !addForm.price || !addForm.warehouseId) {
+    if (!addForm.name.trim() || !addForm.warehouseId) {
       toast.error(t('products.toasts.requiredError'))
       return
     }
@@ -1161,7 +1161,7 @@ export default function MahsulotlarPage() {
               </div>
               <div>
                 <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  {stripStar(t('products.modal.price'))}{unitsOn && addForm.unit !== 'dona' ? ` / ${unitLabel(addForm.unit)}` : ''} *
+                  {stripStar(t('products.modal.price'))}{unitsOn && addForm.unit !== 'dona' ? ` / ${unitLabel(addForm.unit)}` : ''}
                 </label>
                 <NumberInput value={addForm.price} onChange={e => setAddForm(f => ({ ...f, price: e.target.value }))} className={inputCls} placeholder="0" />
               </div>
@@ -1313,7 +1313,7 @@ export default function MahsulotlarPage() {
               </div>
               <div>
                 <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  {stripStar(t('products.modal.price'))}{editForm.unit !== 'dona' ? ` / ${unitLabel(editForm.unit)}` : ''} *
+                  {stripStar(t('products.modal.price'))}{editForm.unit !== 'dona' ? ` / ${unitLabel(editForm.unit)}` : ''}
                 </label>
                 <NumberInput value={editForm.price} onChange={e => setEditForm(f => ({ ...f, price: e.target.value }))} className={inputCls} />
               </div>
