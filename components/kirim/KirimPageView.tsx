@@ -61,6 +61,7 @@ interface ProductRow {
   status: 'active' | 'inactive'
   warehouse_id: string | null
   size_type?: string | null
+  barcode?: string | null
 }
 
 function mapProduct(row: ProductRow): Product {
@@ -68,6 +69,7 @@ function mapProduct(row: ProductRow): Product {
     id: row.id,
     name: row.name,
     sku: row.sku ?? '',
+    barcode: row.barcode ?? '',
     category: row.category ?? '',
     price: Number(row.price),
     description: row.description ?? '',
@@ -656,7 +658,7 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
       labels.push({
         key: r.id, productName: product.name,
         variant: [e.color, isNoSize(e.size) ? '' : e.size].filter(Boolean).join(' / '),
-        price: Number(r.selling_price) || e.selling_price, barcode: r.barcode ?? '',
+        price: Number(r.selling_price) || e.selling_price, barcode: product.barcode || r.barcode || '',
       })
       copies[r.id] = Math.max(1, Math.round(e.quantity))
     }

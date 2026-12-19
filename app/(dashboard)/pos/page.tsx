@@ -1280,6 +1280,8 @@ export default function POSPage() {
           }
         }
         if (group) {
+          // Nothing to choose with a single variant: add it at once.
+          if (group.variants.length === 1) { finishScan(group.variants[0]); return }
           setMatrixProduct(group)
           setManualBarcodeOpen(false)
           return

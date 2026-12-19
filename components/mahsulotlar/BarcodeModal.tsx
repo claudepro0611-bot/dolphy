@@ -72,7 +72,8 @@ export function BarcodeModal({ product, open, onOpenChange }: BarcodeModalProps)
         const variantKey = `${row.size}|${row.color ?? ''}`
         if (seen.has(variantKey)) continue
         seen.add(variantKey)
-        let barcode = row.barcode
+        // The product's own barcode wins, so this window, the product list and the labels show the same code.
+        let barcode = product.barcode || row.barcode
         if (!barcode) {
           const candidate = generateEAN13(prefix, product.id, row.size, row.color ?? '')
           const { data: dupe } = await supabase
@@ -97,6 +98,10 @@ export function BarcodeModal({ product, open, onOpenChange }: BarcodeModalProps)
       }
 
       if (saveError && !cancelled) toast.error(t(branchAwareErrorKey(saveError)))
+      // No variant yet (no kirim): the barcode saved on the product itself can still be printed.
+      if (sizeRows.length === 0 && product.barcode) {
+        resolved.push({ id: product.id, size: '', color: '', sellingPrice: product.price, barcode: product.barcode })
+      }
       // Size order (XS..5XL, then numbers), not alphabetical ('2XL' before 'M').
       resolved.sort((a, b) => a.color.localeCompare(b.color) || compareSizes(a.size, b.size))
       if (!cancelled) { setRows(resolved); setLoading(false) }
@@ -119,7 +124,7 @@ export function BarcodeModal({ product, open, onOpenChange }: BarcodeModalProps)
           </div>
         ) : rows.length === 0 ? (
           <div className="py-12 text-center text-sm text-gray-400 dark:text-gray-500">
-            Bu mahsulot uchun razmerlar topilmadi
+            Shtrix-kod yo&apos;q. Mahsulotni tahrirlab shtrix-kod yarating yoki avval kirim qiling.
           </div>
         ) : (
           <LabelPrintPanel
