@@ -237,6 +237,7 @@ export const NAV_ITEMS: NavEntry[] = [
       { href: '/reports/moliya', labelKey: 'sidebar.reportsMoliya', icon: BarChart2, permKey: 'reports_moliya' },
       { href: '/reports/foyda', labelKey: 'sidebar.reportsFoyda', icon: TrendingUp, permKey: 'reports_foyda' },
       { href: '/reports/sotuvlar', labelKey: 'sidebar.reportsSales', icon: ShoppingCart, permKey: 'reports_sotuvlar' },
+      { href: '/reports/sotuvchilar', labelKey: 'sidebar.reportsSellers', icon: ShoppingCart, permKey: 'reports_sotuvlar' },
       { href: '/reports/sotuv-hisoboti', labelKey: 'sidebar.reportsSalesDetail', icon: ClipboardList, permKey: 'reports_sotuvlar' },
       { href: '/reports/qiyosiy', labelKey: 'sidebar.reportsCompare', icon: Scale, permKey: 'reports_sotuvlar' },
       { href: '/reports/yetkazuvchilar', labelKey: 'sidebar.reportsSuppliers', icon: Truck, permKey: 'reports_yetkazuvchilar' },

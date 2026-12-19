@@ -67,6 +67,7 @@ const ROUTE_PERMISSIONS: Record<string, PermissionKey> = {
   '/kassa': 'reports_moliya',
   '/reports/foyda': 'reports_foyda',
   '/reports/sotuvlar': 'reports_sotuvlar',
+  '/reports/sotuvchilar': 'reports_sotuvlar',
   '/reports/qiyosiy': 'reports_sotuvlar',
   '/reports/sotuv-hisoboti': 'reports_sotuvlar',
   '/reports/yetkazuvchilar': 'reports_yetkazuvchilar',

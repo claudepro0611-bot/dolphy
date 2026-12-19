@@ -11,6 +11,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { withDefaultPermissions, permissionItemsFor, type Permissions } from '@/lib/permissions'
 import { useSession } from '@/lib/session/SessionContext'
 import { updateTeamUser, type TeamUserRow, type TeamBranchOption } from '@/app/(dashboard)/jamoa/actions'
+import { SellerFields } from '@/components/jamoa/SellerFields'
 import { BranchSelect } from '@/components/filiallar/BranchSelect'
 import { defaultBranchId } from '@/components/jamoa/AddUserModal'
 import { branchErrorKey } from '@/lib/branches'
@@ -23,6 +24,9 @@ interface EditFormState {
   status: 'active' | 'inactive'
   permissions: Permissions
   branchId: string
+  role: 'staff' | 'manager'
+  sellerPercent: string
+  managerId: string
 }
 
 function formFromUser(user: TeamUserRow, branches: TeamBranchOption[]): EditFormState {
@@ -32,6 +36,9 @@ function formFromUser(user: TeamUserRow, branches: TeamBranchOption[]): EditForm
     password: '',
     status: user.status,
     permissions: withDefaultPermissions(user.permissions),
+    role: user.role === 'manager' ? 'manager' : 'staff',
+    sellerPercent: user.sellerPercent ?? '',
+    managerId: user.managerId ?? '',
   }
 }
 
@@ -40,9 +47,10 @@ interface EditUserModalProps {
   onOpenChange: (open: boolean) => void
   onUpdated: () => void
   branches: TeamBranchOption[]
+  managers: { id: string; fullName: string }[]
 }
 
-export function EditUserModal({ user, onOpenChange, onUpdated, branches }: EditUserModalProps) {
+export function EditUserModal({ user, onOpenChange, onUpdated, branches, managers }: EditUserModalProps) {
   const { t } = useLanguage()
   // Only show the keys that mean something for this firm's sections
   // (retail keys with retail on, prod keys with production on, shared always).
@@ -76,6 +84,9 @@ export function EditUserModal({ user, onOpenChange, onUpdated, branches }: EditU
     form.password !== initial.password ||
     form.status !== initial.status ||
     form.branchId !== initial.branchId ||
+    form.role !== initial.role ||
+    form.sellerPercent !== initial.sellerPercent ||
+    form.managerId !== initial.managerId ||
     JSON.stringify(form.permissions) !== JSON.stringify(initial.permissions)
   )
 
@@ -88,6 +99,9 @@ export function EditUserModal({ user, onOpenChange, onUpdated, branches }: EditU
       status: form.status,
       permissions: form.permissions,
       branchId: form.branchId,
+      role: form.role,
+      sellerPercent: form.sellerPercent,
+      managerId: form.managerId,
     })
     setSubmitting(false)
 
@@ -145,6 +159,8 @@ export function EditUserModal({ user, onOpenChange, onUpdated, branches }: EditU
                 </button>
               </div>
             </div>
+
+            <SellerFields value={form} managers={managers.filter(m => m.id !== user.id)} onChange={patch => setForm(f => f && ({ ...f, ...patch }))} />
 
             <BranchSelect
               value={form.branchId}

@@ -6,6 +6,7 @@
 // payment method. Products already added leave the picker. Saves through
 // create_manual_sale only (same stock / price-floor / nasiya rules as POS).
 
+import { SellerSelect } from '@/components/sales/SellerSelect'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -63,6 +64,7 @@ export default function QuickSalePage() {
   const customerId = ''
   const method: Method = 'cash'
   const [note, setNote] = useState('')
+  const [sellerId, setSellerId] = useState('')
   const [lines, setLines] = useState<Line[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -169,7 +171,9 @@ export default function QuickSalePage() {
       note: note.trim() || null,
     }
     setSaving(true)
-    const { data, error } = await untypedRpc(createClient(), MANUAL_SALE_RPC, { p_data: payload })
+    const { data, error } = sellerId
+      ? await untypedRpc(createClient(), 'create_manual_sale_for_seller', { p_data: payload, p_seller_id: sellerId })
+      : await untypedRpc(createClient(), MANUAL_SALE_RPC, { p_data: payload })
     setSaving(false)
     if (error) {
       const e = manualSaleError(error)
@@ -272,6 +276,8 @@ export default function QuickSalePage() {
           </div>
         )}
       </div>
+
+      <SellerSelect value={sellerId} onChange={setSellerId} className="max-w-sm" />
 
       <label className={cn(cardCls, 'block p-4 sm:p-6')}>
         <span className={labelCls}>{t('production.common.note')}</span>

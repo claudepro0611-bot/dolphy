@@ -68,6 +68,7 @@ export default function JamoaPage() {
   const activeCount = users.filter(u => u.status === 'active').length
   const nonOwnerCount = users.filter(u => u.role !== 'owner').length
   const limitReached = nonOwnerCount >= userLimit
+  const managers = users.filter(u => u.role === 'manager')
 
   async function executeDelete() {
     if (!deleteTarget) return
@@ -94,7 +95,8 @@ export default function JamoaPage() {
         {!error && (
           <button
             onClick={() => setIsAddOpen(true)}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-blue-700 transition-colors"
+            disabled={loading || limitReached}
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-blue-700 transition-colors disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-600"
           >
             <UserPlus className="h-3.5 w-3.5" />
             {t('jamoa.addUser')}
@@ -154,6 +156,11 @@ export default function JamoaPage() {
                     <td className="px-4 py-3 text-[13px] text-gray-400 dark:text-gray-500 tabular-nums">{i + 1}</td>
                     <td className="px-4 py-3">
                       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{u.fullName}</p>
+                      {(u.role === 'manager' || u.sellerPercent) && (
+                        <p className="text-xs text-gray-400 dark:text-gray-500">
+                          {[u.role === 'manager' ? t('sellers.roleManager') : '', u.sellerPercent ? `${u.sellerPercent}%` : ''].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{u.login}</td>
                     <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{branches.find(b => b.id === u.branchId)?.name ?? '—'}</td>
@@ -187,9 +194,9 @@ export default function JamoaPage() {
       </>
       )}
 
-      <AddUserModal open={isAddOpen} onOpenChange={setIsAddOpen} onCreated={fetchData} limitReached={limitReached} branches={branches} />
+      <AddUserModal open={isAddOpen} onOpenChange={setIsAddOpen} onCreated={fetchData} limitReached={limitReached} branches={branches} managers={managers} />
 
-      <EditUserModal user={editTarget} onOpenChange={open => { if (!open) setEditTarget(null) }} onUpdated={fetchData} branches={branches} />
+      <EditUserModal user={editTarget} onOpenChange={open => { if (!open) setEditTarget(null) }} onUpdated={fetchData} branches={branches} managers={managers} />
 
       <Dialog open={!!deleteTarget} onOpenChange={open => { if (!open) setDeleteTarget(null) }}>
         <DialogContent className="sm:max-w-sm">

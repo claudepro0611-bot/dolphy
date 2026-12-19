@@ -8,6 +8,8 @@ import { LOGIN_PATTERN, newInternalEmail, normalizeLogin } from '@/lib/auth/logi
 const COMPANY_NOT_FOUND_MESSAGE = 'Firma topilmadi. Iltimos qayta kiring.'
 
 export interface TeamUserRow {
+  sellerPercent: string
+  managerId: string
   id: string
   fullName: string
   login: string
@@ -75,6 +77,19 @@ async function validateBranch(companyId: string, branchId: string | undefined | 
   return null
 }
 
+// Role, commission percent and responsible manager, validated.
+async function sellerColumns(companyId: string, data: { role: string; sellerPercent: string; managerId: string }, selfId?: string) {
+  const role = data.role === 'manager' ? 'manager' : 'staff'
+  const percent = data.sellerPercent.trim() === '' ? null : Number(data.sellerPercent)
+  if (percent !== null && !(percent >= 0 && percent <= 100)) return { error: "Foiz 0 dan 100 gacha bo'lishi kerak" }
+  const managerId = role === 'staff' && data.managerId ? data.managerId : null
+  if (managerId) {
+    const { data: manager } = await supabaseServer.from('users').select('company_id, role').eq('id', managerId).maybeSingle()
+    if (!manager || manager.company_id !== companyId || manager.role !== 'manager' || managerId === selfId) return { error: 'Manager topilmadi' }
+  }
+  return { columns: { role, seller_percent: percent, manager_id: managerId } }
+}
+
 export async function getTeamData(): Promise<TeamData | { error: string }> {
   try {
     const { companyId } = await requireCompanyOwner()
@@ -85,7 +100,7 @@ export async function getTeamData(): Promise<TeamData | { error: string }> {
       { data: branches, error: branchesError },
     ] = await Promise.all([
       supabaseServer.from('companies').select('user_limit, slug').eq('id', companyId).single(),
-      supabaseServer.from('users').select('id, full_name, login, role, status, permissions, branch_id').eq('company_id', companyId).order('created_at'),
+      supabaseServer.from('users').select('id, full_name, login, role, status, permissions, branch_id, seller_percent, manager_id').eq('company_id', companyId).order('created_at'),
       supabaseServer
         .from('branches')
         .select('id, name, is_default, is_active')
@@ -107,6 +122,8 @@ export async function getTeamData(): Promise<TeamData | { error: string }> {
       role: u.role,
       permissions: withDefaultPermissions(u.permissions as Partial<Permissions> | null),
       branchId: u.branch_id ?? null,
+      sellerPercent: u.seller_percent != null ? String(Number(u.seller_percent)) : '',
+      managerId: u.manager_id ?? '',
     }))
 
     return {
@@ -128,6 +145,9 @@ export interface CreateTeamUserInput {
   password: string
   status: 'active' | 'inactive'
   branchId: string
+  role: 'staff' | 'manager'
+  sellerPercent: string
+  managerId: string
 }
 
 export async function createTeamUser(data: CreateTeamUserInput) {
@@ -154,6 +174,9 @@ async function createTeamUserInternal(data: CreateTeamUserInput) {
 
   const branchError = await validateBranch(companyId, data.branchId)
   if (branchError) return { error: branchError }
+
+  const seller = await sellerColumns(companyId, data)
+  if ('error' in seller) return { error: seller.error }
 
   const { data: company, error: companyError } = await supabaseServer
     .from('companies')
@@ -205,7 +228,7 @@ async function createTeamUserInternal(data: CreateTeamUserInput) {
       company_id: companyId,
       login,
       full_name: data.fullName.trim(),
-      role: 'staff',
+      ...seller.columns,
       status: data.status,
       permissions: DEFAULT_PERMISSIONS,
       branch_id: data.branchId,
@@ -227,6 +250,9 @@ export interface UpdateTeamUserInput {
   status: 'active' | 'inactive'
   permissions: Permissions
   branchId: string
+  role: 'staff' | 'manager'
+  sellerPercent: string
+  managerId: string
 }
 
 export async function updateTeamUser(id: string, data: UpdateTeamUserInput) {
@@ -265,6 +291,9 @@ async function updateTeamUserInternal(id: string, data: UpdateTeamUserInput) {
     if (branchError) return { error: branchError }
   }
 
+  const seller = await sellerColumns(companyId, data, id)
+  if ('error' in seller) return { error: seller.error }
+
   if (data.password) {
     if (data.password.length < 8) {
       return { error: "Parol kamida 8 belgidan iborat bo'lishi kerak" }
@@ -280,6 +309,8 @@ async function updateTeamUserInternal(id: string, data: UpdateTeamUserInput) {
       status: data.status,
       permissions: data.permissions,
       branch_id: data.branchId,
+      // an admin keeps their role: the dialog only offers seller / manager
+      ...(target.role === 'admin' ? { seller_percent: seller.columns.seller_percent } : seller.columns),
     })
     .eq('id', id)
 

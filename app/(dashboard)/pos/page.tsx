@@ -1,5 +1,6 @@
 'use client'
 
+import { SellerSelect } from '@/components/sales/SellerSelect'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { localYmd } from '@/lib/utils/date'
@@ -185,6 +186,8 @@ interface OrderTab {
   note?: string                // saved on the sale (transactions.note)
   /** Idempotency key of the pending sale: a retry after a lost response returns the same sale. */
   clientRef?: string
+  /** Seller chosen by owner / admin / manager ('' or absent = whoever sells). */
+  sellerId?: string
 }
 
 const MAX_TABS = 5
@@ -1833,7 +1836,7 @@ export default function POSPage() {
     const clientRef = activeTab.clientRef ?? newClientRef()
     if (!activeTab.clientRef) updateActiveTab(tab => ({ ...tab, clientRef }))
 
-    const { data: transactionId, error } = await supabase.rpc('sell_cart', {
+    const saleArgs = {
       p_items: items,
       // Supabase's generated RPC arg types don't reflect that this Postgres
       // uuid parameter accepts NULL (guest sale, no customer) — cast around it.
@@ -1855,7 +1858,10 @@ export default function POSPage() {
         note: (activeTab.note ?? '').trim() || null,
         client_ref: clientRef,
       },
-    })
+    }
+    const { data: transactionId, error } = activeTab.sellerId
+      ? await supabase.rpc('sell_cart_for_seller', { ...saleArgs, p_seller_id: activeTab.sellerId })
+      : await supabase.rpc('sell_cart', saleArgs)
 
     if (error || !transactionId) {
       setSelling(false)
@@ -2697,6 +2703,7 @@ export default function POSPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle>{t('pos.scan.payTitle')}</DialogTitle></DialogHeader>
           <div className="min-w-0 space-y-4">
+            <SellerSelect value={activeTab.sellerId ?? ''} onChange={id => updateActiveTab(tab => ({ ...tab, sellerId: id || undefined }))} />
             <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 px-4 py-3">
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('pos.scan.total')}</p>
               <p className="text-3xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">{formatPrice(total)}</p>

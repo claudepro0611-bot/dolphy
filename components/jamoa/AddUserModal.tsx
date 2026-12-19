@@ -9,10 +9,11 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { createTeamUser, type TeamBranchOption } from '@/app/(dashboard)/jamoa/actions'
 import { BranchSelect } from '@/components/filiallar/BranchSelect'
 import { branchErrorKey } from '@/lib/branches'
+import { SellerFields } from '@/components/jamoa/SellerFields'
 
 const inputCls = 'w-full h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 outline-none focus:border-gray-400 dark:focus:border-gray-500 transition-colors'
 
-const emptyForm = { fullName: '', login: '', password: '', status: 'active' as 'active' | 'inactive', branchId: '' }
+const emptyForm = { fullName: '', login: '', password: '', status: 'active' as 'active' | 'inactive', branchId: '', role: 'staff' as 'staff' | 'manager', sellerPercent: '', managerId: '' }
 
 /** Company default branch if active, else the first active branch. */
 export function defaultBranchId(branches: TeamBranchOption[]): string {
@@ -26,9 +27,10 @@ interface AddUserModalProps {
   onCreated: () => void
   limitReached: boolean
   branches: TeamBranchOption[]
+  managers: { id: string; fullName: string }[]
 }
 
-export function AddUserModal({ open, onOpenChange, onCreated, limitReached, branches }: AddUserModalProps) {
+export function AddUserModal({ open, onOpenChange, onCreated, limitReached, branches, managers }: AddUserModalProps) {
   const { t } = useLanguage()
   const [form, setForm] = useState(emptyForm)
   const [showPassword, setShowPassword] = useState(false)
@@ -70,12 +72,6 @@ export function AddUserModal({ open, onOpenChange, onCreated, limitReached, bran
         </DialogHeader>
 
         <div className="space-y-4 mt-2">
-          {limitReached && (
-            <p className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[12.5px] text-amber-700 dark:text-amber-400">
-              {t('jamoa.limitReached')}
-            </p>
-          )}
-
           <div>
             <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-1">{t('jamoa.addModal.fullName')}</label>
             <input
@@ -116,6 +112,8 @@ export function AddUserModal({ open, onOpenChange, onCreated, limitReached, bran
               </button>
             </div>
           </div>
+
+          <SellerFields value={form} managers={managers} onChange={patch => setForm(f => ({ ...f, ...patch }))} />
 
           <BranchSelect
             value={form.branchId}

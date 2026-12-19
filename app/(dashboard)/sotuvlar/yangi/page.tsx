@@ -1,5 +1,6 @@
 'use client'
 
+import { SellerSelect } from '@/components/sales/SellerSelect'
 import { NumberInput } from '@/components/ui/NumberInput'
 // Qo'lda sotuv: a retail sale entered from the back office without the POS
 // (paper receipts, phone orders, backdated sales). Date + time (default now),
@@ -182,6 +183,7 @@ export default function ManualSalePage() {
   const [customerId, setCustomerId] = useState('')
   const [lines, setLines] = useState<Line[]>([])
   const [note, setNote] = useState('')
+  const [sellerId, setSellerId] = useState('')
   const [saving, setSaving] = useState(false)
   const [rpcMissing, setRpcMissing] = useState(false)
   const [paramsRead, setParamsRead] = useState(false)
@@ -571,7 +573,9 @@ export default function ManualSalePage() {
     }
     const { data, error } = editId
       ? await untypedRpc(createClient(), 'update_sale', { p_id: editId, p_data: payload })
-      : await untypedRpc(createClient(), MANUAL_SALE_RPC, { p_data: payload })
+      : sellerId
+        ? await untypedRpc(createClient(), 'create_manual_sale_for_seller', { p_data: payload, p_seller_id: sellerId })
+        : await untypedRpc(createClient(), MANUAL_SALE_RPC, { p_data: payload })
     setSaving(false)
     if (error && editId && /sale_has_returns|forbidden|period_locked|not_found/.test(error.message ?? '')) {
       toast.error(t(docEditErrorKey(error.message)))
@@ -869,6 +873,7 @@ export default function ManualSalePage() {
       {/* Note + totals */}
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className={cn(prodCardCls, 'p-5')}>
+          {!editId && <SellerSelect value={sellerId} onChange={setSellerId} className="mb-4" />}
           <NoteField value={note} onChange={setNote} />
         </div>
         <div className={cn(prodCardCls, 'p-5 space-y-3')}>

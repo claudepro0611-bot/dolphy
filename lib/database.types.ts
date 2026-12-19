@@ -2639,6 +2639,8 @@ export type Database = {
       }
       transactions: {
         Row: {
+          seller_id: string | null
+          seller_percent: number | null
           cashier_id: string | null
           cashier_name: string | null
           company_id: string
@@ -2656,6 +2658,8 @@ export type Database = {
           total_amount: number
         }
         Insert: {
+          seller_id?: string | null
+          seller_percent?: number | null
           cashier_id?: string | null
           cashier_name?: string | null
           company_id: string
@@ -2673,6 +2677,8 @@ export type Database = {
           total_amount?: number
         }
         Update: {
+          seller_id?: string | null
+          seller_percent?: number | null
           cashier_id?: string | null
           cashier_name?: string | null
           company_id?: string
@@ -5257,6 +5263,8 @@ export type Database = {
       }
       users: {
         Row: {
+          manager_id: string | null
+          seller_percent: number | null
           branch_id: string | null
           company_id: string | null
           created_at: string
@@ -5270,6 +5278,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          manager_id?: string | null
+          seller_percent?: number | null
           branch_id?: string | null
           company_id?: string | null
           created_at?: string
@@ -5283,6 +5293,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          manager_id?: string | null
+          seller_percent?: number | null
           branch_id?: string | null
           company_id?: string | null
           created_at?: string
@@ -5883,6 +5895,18 @@ export type Database = {
       }
     }
     Functions: {
+      create_manual_sale_for_seller: {
+        Args: { p_data: Json; p_seller_id: string }
+        Returns: Json
+      }
+      sell_cart_for_seller: {
+        Args: { p_items: Json; p_customer_id: string; p_payment: Json; p_seller_id: string }
+        Returns: string
+      }
+      seller_commission_report: {
+        Args: { p_from: string; p_to: string; p_branch_id?: string }
+        Returns: Json
+      }
       get_business_type: { Args: never; Returns: string }
       assert_business_type: { Args: { p: string }; Returns: undefined }
       prod_save_supplier_group: {

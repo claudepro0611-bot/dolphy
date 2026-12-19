@@ -45,7 +45,7 @@ export async function createDistStaff(input: CreateStaffInput): Promise<{ succes
       branchId = (b?.id as string | undefined) ?? ''
     }
     if (!branchId) return { error: 'no_branch' }
-    const created = await createTeamUser({ fullName: input.fullName, login: input.login, password: input.password, status: 'active', branchId })
+    const created = await createTeamUser({ fullName: input.fullName, login: input.login, password: input.password, status: 'active', branchId, role: 'staff', sellerPercent: '', managerId: '' })
     if ('error' in created && created.error) return { error: created.error }
     const { data: u } = await supabaseServer.from('users').select('id, permissions').eq('company_id', companyId).ilike('login', normalizeLogin(input.login)).maybeSingle()
     if (!u) return { error: 'not_found' }
