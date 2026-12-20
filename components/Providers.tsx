@@ -5,6 +5,7 @@ import { LanguageProvider } from '@/lib/i18n/LanguageContext'
 import { CurrencyProvider } from '@/lib/currency/CurrencyContext'
 import { ConfirmHost } from '@/components/ConfirmHost'
 import { DatePickerOnClick } from '@/components/DatePickerOnClick'
+import { AppSelectSheet } from '@/components/AppSelectSheet'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -14,6 +15,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           {children}
           <ConfirmHost />
           <DatePickerOnClick />
+          <AppSelectSheet />
         </CurrencyProvider>
       </LanguageProvider>
     </ThemeProvider>

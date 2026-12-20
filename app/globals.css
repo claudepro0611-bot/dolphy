@@ -455,6 +455,53 @@ html.dolphy-app header[data-app-header] {
 html.dolphy-app main[data-app-main] {
   padding: 12px !important;
 }
+/* The app draws its own title bar above the page: no second one. */
+html.dolphy-app header[data-app-header] { display: none !important; }
+
+/* Drop-downs, date and filter pop-ups open from the bottom, like the app's own. */
+html.dolphy-app :is([data-slot="popover-positioner"], [data-slot="select-positioner"]) {
+  position: fixed !important;
+  inset: auto 0 0 0 !important;
+  width: 100% !important;
+  transform: none !important;
+}
+html.dolphy-app :is([data-slot="popover-content"], [data-slot="select-content"], [data-slot="select-popup"]) {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 75vh;
+  overflow: auto;
+  border-radius: 20px 20px 0 0 !important;
+  box-shadow: 0 0 0 100vmax rgb(15 23 42 / 0.45) !important;
+}
+
+/* lib/app-select.ts */
+dialog.app-sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 75vh;
+  padding: 8px 16px 16px;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: #fff;
+  color: #111827;
+}
+dialog.app-sheet[open] { display: flex; flex-direction: column; }
+dialog.app-sheet::backdrop { background: rgb(15 23 42 / 0.45); }
+.app-sheet-grab { width: 40px; height: 4px; margin: 0 auto 10px; flex-shrink: 0; border-radius: 2px; background: #d1d5db; }
+.app-sheet-title { margin-bottom: 8px; font-size: 17px; font-weight: 700; }
+.app-sheet-search { margin-bottom: 8px; flex-shrink: 0; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; background: transparent; }
+.app-sheet-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.app-sheet-group { font-size: 12px; font-weight: 600; color: #6b7280; }
+.app-sheet-list button { min-height: 52px; flex-shrink: 0; text-align: left; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px 14px; font-size: 15px; font-weight: 600; }
+.app-sheet-list button[aria-selected="true"] { border-color: #2f4fe8; background: #eef1fd; color: #2f4fe8; }
+.app-sheet-list button:disabled { opacity: 0.4; }
+.app-sheet-list button[hidden] { display: none; }
+html.dark dialog.app-sheet { background: #111827; color: #f3f4f6; }
+html.dark :is(.app-sheet-search, .app-sheet-list button) { border-color: #374151; }
+html.dark .app-sheet-list button[aria-selected="true"] { border-color: #818cf8; background: #1e1b4b; color: #c7d2fe; }
 
 /* No visible scrollbars anywhere (pages, tables, sidebar menu, dialogs):
    scrolling still works by wheel / touch / keyboard. */

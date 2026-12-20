@@ -19,7 +19,7 @@ export type KirimColumnMap = Record<KirimField, number>
 export interface KirimMapResult { headerIndex: number; cols: KirimColumnMap; defaultDate: string }
 
 const FIELDS: KirimField[] = ['date', 'supplier', 'product', 'qty', 'price']
-const REQUIRED: KirimField[] = ['product', 'qty', 'price']
+const REQUIRED: KirimField[] = ['product', 'qty']
 const STORAGE_KEY = 'kirim-import-colmap'
 const PREVIEW_ROWS = 8
 
@@ -37,21 +37,21 @@ export const normCell = (v: unknown) => String(v ?? '').trim().toLocaleLowerCase
 const TEXT = {
   uz: {
     title: 'Ustunlarni belgilang', headerRow: 'Sarlavha qatori', noHeaderRow: "Sarlavhasiz (1-qatordan ma'lumot)",
-    hint: "Har bir ustun tepasida u nimaga tegishli ekanini tanlang. Tovar, Miqdor va Narx majburiy.",
+    hint: "Har bir ustun tepasida u nimaga tegishli ekanini tanlang. Tovar va Miqdor majburiy, Narx ixtiyoriy.",
     fields: { date: 'Sana', supplier: 'Yetkazib beruvchi', product: 'Tovar', qty: 'Miqdor', price: 'Narx' },
     skip: 'Kerak emas', row: 'Qator', dateAll: "Barcha qatorlar sanasi (faylda sana ustuni yo'q)",
     missing: 'Tanlanmagan', next: 'Davom etish', cancel: 'Bekor qilish', more: "yana {n} qator",
   },
   ru: {
     title: 'Укажите столбцы', headerRow: 'Строка заголовков', noHeaderRow: 'Без заголовков (данные с 1-й строки)',
-    hint: 'Над каждым столбцом выберите, что в нём. Товар, Количество и Цена обязательны.',
+    hint: 'Выберите над каждым столбцом, что в нём. Товар и Количество обязательны, Цена — по желанию.',
     fields: { date: 'Дата', supplier: 'Поставщик', product: 'Товар', qty: 'Количество', price: 'Цена' },
     skip: 'Не нужен', row: 'Строка', dateAll: 'Дата для всех строк (в файле нет столбца даты)',
     missing: 'Не выбрано', next: 'Продолжить', cancel: 'Отмена', more: 'ещё {n} строк',
   },
   en: {
     title: 'Map the columns', headerRow: 'Header row', noHeaderRow: 'No header (data from row 1)',
-    hint: 'Above each column choose what it holds. Product, Quantity and Price are required.',
+    hint: 'Above each column choose what it holds. Product and Quantity are required, Price is optional.',
     fields: { date: 'Date', supplier: 'Supplier', product: 'Product', qty: 'Quantity', price: 'Price' },
     skip: 'Not used', row: 'Row', dateAll: 'Date for every row (the file has no date column)',
     missing: 'Not chosen', next: 'Continue', cancel: 'Cancel', more: '{n} more rows',

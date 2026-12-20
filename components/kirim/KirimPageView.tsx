@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useSettings } from '@/lib/useSettings'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
+import { moneyDigits, useBaseCurrency } from '@/lib/currency/base'
 import type { StockInEntry, Product } from '@/lib/types'
 import { type SizeType, getSizesForType, PER_ML_SIZE, NO_SIZE, isNoSize, sizeLabel, resolveSize, sizeKey, uniqueSizes } from '@/lib/sizes'
 import { defaultSizeType, effectiveSizeType, sizesEnabled } from '@/lib/retail-profile'
@@ -192,15 +193,22 @@ type MarkupType = 'percent' | 'amount'
 
 // Selling price from purchase price + markup, given either as a percentage of
 // the purchase price or as a fixed so'm amount added on top.
+/** Money as this firm keeps it: whole so'm, dollars with cents. */
+const roundMoney = (v: number) => Math.round(v * 10 ** moneyDigits()) / 10 ** moneyDigits()
+
+/** A typed price: digits, and for a dollar firm one decimal point with cents. */
+const priceInput = (v: string) => moneyDigits()
+  ? v.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d\d)\d+/, '$1')
+  : v.replace(/\D/g, '')
+
 function computeSellingPrice(purchasePrice: number, markup: number, type: MarkupType): number {
-  return Math.round(type === 'percent' ? purchasePrice * (1 + markup / 100) : purchasePrice + markup)
+  return roundMoney(type === 'percent' ? purchasePrice * (1 + markup / 100) : purchasePrice + markup)
 }
 
 interface MatrixColumn { id: string; size: string; price: string }
 
 export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }) {
   // The purchase-price error shows once the field was left empty, not on an untouched form.
-  const [priceTouched, setPriceTouched] = useState(false)
   const { t, language } = useLanguage()
   const { settings: companySettings } = useSettings()
   // Sozlamalar -> Do'kon turi; old entries that do carry a color stay readable via CSV.
@@ -211,6 +219,7 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
   // products.unit (dona / kg / l ...), 'dona' until migration 20261123000003.
   const { unitOf: productUnitOf } = useProductUnits()
   const { formatPrice } = useCurrency()
+  const isUsd = useBaseCurrency() === 'USD'
   const [entries, setEntries] = useState<KirimEntry[]>([])
   const importFileRef = useRef<HTMLInputElement>(null)
   const [importing, setImporting] = useState(false)
@@ -499,7 +508,7 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
     const p = supplierPrices.get(form.productId)
     if (p === undefined || !(p > 0)) return
     listFilledFor.current = key
-    setForm(prev => (prev.purchasePrice ? prev : { ...prev, purchasePrice: String(Math.round(p)) }))
+    setForm(prev => (prev.purchasePrice ? prev : { ...prev, purchasePrice: String(roundMoney(p)) }))
   }, [form.productId, supplierListId, supplierPrices])
 
   const selectedProduct = warehouseProducts.find(p => p.id === form.productId)
@@ -581,15 +590,11 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
     .map(col => roundQty(parseQty(cellQty[cellKey(color, col.id)] || '0') || 0))
     .filter(q => q > 0))
   const formTotalQty = roundQty(formLines.reduce((sum, q) => sum + q, 0))
-  const formTotalSum = Math.round(formTotalQty * (Number(form.purchasePrice) || 0))
+  const formTotalSum = roundMoney(formTotalQty * (Number(form.purchasePrice) || 0))
 
   async function addEntry() {
     if (!form.warehouseId) {
       toast.error('Ombor tanlanishi shart')
-      return
-    }
-    if (!form.purchasePrice || Number(form.purchasePrice) <= 0) {
-      toast.error('Olish narxi kiritilishi shart')
       return
     }
     const product = warehouseProducts.find(p => p.id === form.productId)
@@ -751,7 +756,8 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
         const productName = String(row[cols.product] ?? '').trim()
         const product = productByName.get(norm(productName))
         const qty = num(row[cols.qty])
-        const price = num(row[cols.price])
+        // No price column or an empty cell: received without a price.
+        const price = String(row[cols.price] ?? '').trim() ? num(row[cols.price]) : 0
         const date = cols.date >= 0 ? parseDate(row[cols.date]) : map.defaultDate
         const rawSupplier = String(row[cols.supplier] ?? '').trim()
         const supplier = rawSupplier ? supplierByName.get(norm(rawSupplier)) : undefined
@@ -1048,18 +1054,15 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      {t('kirim.pricing.purchasePrice')}{perUnitText && <span className="text-gray-400 dark:text-gray-500"> ({perUnitText})</span>} <span className="text-red-500">*</span>
+                      {t('kirim.pricing.purchasePrice')}{perUnitText && <span className="text-gray-400 dark:text-gray-500"> ({perUnitText})</span>}
                     </label>
                     <input
-                      type="text" inputMode="numeric" placeholder="0"
-                      value={form.purchasePrice ? new Intl.NumberFormat('ru-RU').format(Number(form.purchasePrice)) : ''}
-                      onChange={e => setForm(p => ({ ...p, purchasePrice: e.target.value.replace(/\D/g, '') }))}
-                      onBlur={() => setPriceTouched(true)}
-                      className={!form.purchasePrice && priceTouched ? `${fieldCls} border-red-300 focus:border-red-500` : fieldCls}
+                      type="text" inputMode={isUsd ? 'decimal' : 'numeric'} placeholder="0"
+                      // Dollars are shown as typed, or "4." would lose its point.
+                      value={isUsd ? form.purchasePrice : form.purchasePrice ? new Intl.NumberFormat('ru-RU').format(Number(form.purchasePrice)) : ''}
+                      onChange={e => setForm(p => ({ ...p, purchasePrice: priceInput(e.target.value) }))}
+                      className={fieldCls}
                     />
-                    {!form.purchasePrice && priceTouched && (
-                      <p className="text-xs text-red-500 mt-1">{t('kirim.pricing.purchasePriceRequired')}</p>
-                    )}
                   </div>
                   <div>
                     <div className="mb-2 flex items-center justify-between gap-2">
@@ -1085,25 +1088,25 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
                     <div className="relative">
                       <input
                         type="text"
-                        inputMode={markupType === 'percent' ? 'decimal' : 'numeric'}
+                        inputMode={markupType === 'percent' || isUsd ? 'decimal' : 'numeric'}
                         placeholder="0"
-                        value={markupType === 'amount' && form.markup ? new Intl.NumberFormat('ru-RU').format(Number(form.markup)) : form.markup}
+                        value={markupType === 'amount' && !isUsd && form.markup ? new Intl.NumberFormat('ru-RU').format(Number(form.markup)) : form.markup}
                         onChange={e => {
                           const raw = markupType === 'percent'
                             ? e.target.value.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1')
-                            : e.target.value.replace(/\D/g, '')
+                            : priceInput(e.target.value)
                           setForm(p => ({ ...p, markup: raw }))
                         }}
                         className={`${fieldCls} pr-14`}
                       />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-gray-400 dark:text-gray-500">
-                        {markupType === 'percent' ? '%' : t('kirim.pricing.currencySom')}
+                        {markupType === 'percent' ? '%' : isUsd ? '$' : t('kirim.pricing.currencySom')}
                       </span>
                     </div>
                     {Number(form.purchasePrice) > 0 && Number(form.markup) > 0 && (
                       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 tabular-nums">
                         {markupType === 'percent'
-                          ? `= ${formatPrice(Math.round(Number(form.purchasePrice) * Number(form.markup) / 100))}`
+                          ? `= ${formatPrice(roundMoney(Number(form.purchasePrice) * Number(form.markup) / 100))}`
                           : `= ${(Number(form.markup) / Number(form.purchasePrice) * 100).toFixed(1).replace(/\.0$/, '')}%`}
                       </p>
                     )}
@@ -1142,7 +1145,7 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
                       </div>
                       {Number(form.purchasePrice) > 0 && parseQty(cellQty[cellKey(color, 'one')] || '') > 0 && (
                         <span className="text-[13px] tabular-nums text-gray-500 dark:text-gray-400">
-                          = {formatPrice(Math.round(Number(form.purchasePrice) * roundQty(parseQty(cellQty[cellKey(color, 'one')] || '0'))))}
+                          = {formatPrice(roundMoney(Number(form.purchasePrice) * roundQty(parseQty(cellQty[cellKey(color, 'one')] || '0'))))}
                         </span>
                       )}
                     </div>
@@ -1299,9 +1302,9 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
                 <Button variant="outline" onClick={closeAddModal}>{t('common.cancel')}</Button>
                 <Button
                   onClick={addEntry}
-                  disabled={saving || !form.purchasePrice || Number(form.purchasePrice) <= 0}
+                  disabled={saving}
                   loading={saving}
-                  className={`bg-emerald-500 text-white hover:bg-emerald-600 ${!form.purchasePrice ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className="bg-emerald-500 text-white hover:bg-emerald-600"
                 >
                   {t('common.save')}
                 </Button>
@@ -1380,7 +1383,7 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
                   </div>
                 </div>
                 <p className="rounded-lg bg-gray-50 dark:bg-gray-800/60 px-3 py-2 text-[12.5px] text-gray-600 dark:text-gray-300">
-                  {t('kirimEntry.total')}: <span className="font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatPrice(Math.round((numK(editK.qty) || 0) * (numK(editK.buy) || 0) * 100) / 100)}</span>
+                  {t('kirimEntry.total')}: <span className="font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatPrice(roundMoney((numK(editK.qty) || 0) * (numK(editK.buy) || 0) * 100) / 100)}</span>
                 </p>
               </section>
 
