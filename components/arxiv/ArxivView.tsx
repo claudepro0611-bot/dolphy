@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Download, Printer, Search, Loader2, Archive as ArchiveIcon, RotateCcw, Settings2, Repeat } from 'lucide-react'
 import { Pagination } from '@/components/ui/Pagination'
 import { SearchSelect } from '@/components/ui/SearchSelect'
@@ -12,6 +12,7 @@ import { useDeleteRetailDoc } from '@/lib/retailDocActions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { MiniBadge } from '@/components/ui/MiniBadge'
 import { PendingSaleDialog, type SaleRequest } from '@/components/sales/PendingSaleDialog'
+import { RequestFromUrl } from '@/components/sales/RequestFromUrl'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ReturnModal, type ReturnableItem } from '@/components/arxiv/ReturnModal'
 import { ExchangeModal, type ExchangeTarget } from '@/components/arxiv/ExchangeModal'
@@ -326,6 +327,13 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
     void (async () => { if (alive) await fetchRequests() })()
     const timer = setInterval(() => { void fetchRequests() }, 20000)
     return () => { alive = false; clearInterval(timer) }
+  }, [fetchRequests])
+  // Opened by link: show that waiting sale, then drop it from the address.
+  const openFromUrl = useCallback(async (id: string) => {
+    window.history.replaceState(null, '', window.location.pathname)
+    const { data } = await (createClient() as unknown as SupabaseClient).from('sale_requests').select('*').eq('id', id).eq('status', 'pending').maybeSingle()
+    if (data) setOpenRequest(data as SaleRequest)
+    void fetchRequests()
   }, [fetchRequests])
   const pendingRows: TransactionRow[] = requests.map(r => ({
     id: r.id, customer_name: r.customer_name, total_amount: Number(r.total), net_amount: Number(r.total), returned_amount: 0,
@@ -724,6 +732,7 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
         </div>
       ) : activeTab === 'sales' ? (
         <>
+        <Suspense fallback={null}><RequestFromUrl onId={openFromUrl} /></Suspense>
         <PendingSaleDialog request={openRequest} onClose={() => setOpenRequest(null)} onDone={() => { void fetchRequests(); void fetchSales() }} />
         <DataTable
           tableId="sales"
