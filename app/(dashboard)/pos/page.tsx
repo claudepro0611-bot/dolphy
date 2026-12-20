@@ -41,6 +41,7 @@ import { Flag } from '@/components/ui/CountrySelect'
 import { bestPromotion, giftLimitFor, lineTotalOf, priceCart, roundTo, type PriceInput, type PromoRule } from '@/components/pos/pricing'
 import { DEFAULT_SCALE_PREFIX, findByScaleCode, parseScaleBarcode, scalePrefixOf, scaleQtyFor } from '@/lib/scaleLabel'
 import { printElement } from '@/components/pos/printReceipt'
+import { SupplierLines, supplierFields, supplierMissing, useSaleSuppliers, type LineSuppliers } from '@/components/sales/SupplierLines'
 
 // pos_catalog / pos_lookups aren't in the generated Database types yet.
 async function callRpc<T>(supabase: SupabaseClient, fn: string, args?: Record<string, unknown>): Promise<{ data: T | null; error: unknown }> {
@@ -977,6 +978,9 @@ export default function POSPage() {
   const bothModes = scanOn && !!features.pos_catalog
   const scanMode = scanOn && (!bothModes || viewPref !== 'catalog')
   const [payOpen, setPayOpen] = useState(false)
+  // Module "Sotuvda yetkazuvchi": supplier per sold variant.
+  const saleSuppliers = useSaleSuppliers()
+  const [lineSuppliers, setLineSuppliers] = useState<LineSuppliers>({})
   const [payCustomerQuery, setPayCustomerQuery] = useState('')
   const [addCustomerOpen, setAddCustomerOpen] = useState(false)
   const pickView = (v: 'scan' | 'catalog') => {
@@ -1809,6 +1813,7 @@ export default function POSPage() {
           ? t('pos.gift.limitExceeded')
           : null
   const canSell = cart.length > 0 && !hasStockShortage && !giftError && !discountTooBig && paymentMethod !== '' && !paymentError && (!shiftOn || !!activeShift)
+    && !supplierMissing(lineSuppliers, cart.filter(l => !l.isGift).map(l => l.productSizeId))
 
   // "Sotish" opens the payment dialog once the cart itself is sellable.
   const canOpenPayment = cart.length > 0 && !hasStockShortage && !giftError && !discountTooBig && (!shiftOn || !!activeShift)
@@ -1830,7 +1835,9 @@ export default function POSPage() {
     const supabase = createClient()
 
     const customerName = customer?.fullName ?? t('dashboard.recentSales.guestCustomer')
-    const items = splitCart(cart).map(({ product_size_id, quantity, is_gift, custom_price }) => ({ product_size_id, quantity, is_gift, ...(custom_price != null && !is_gift ? { unit_price: custom_price } : {}) }))
+    // A variant may be taken from several warehouse rows: each keeps its line's supplier.
+    const supplierByRow = new Map(cart.filter(l => !l.isGift).flatMap(l => (variantRowsRef.current.get(l.productSizeId) ?? [{ id: l.productSizeId }]).map(r => [r.id, lineSuppliers[l.productSizeId]] as const)))
+    const items = splitCart(cart).map(({ product_size_id, quantity, is_gift, custom_price }) => ({ product_size_id, quantity, is_gift, ...(custom_price != null && !is_gift ? { unit_price: custom_price } : {}), ...(is_gift ? {} : supplierFields(supplierByRow.get(product_size_id))) }))
     // What the cashier sees right now — compared with the saved total below.
     const screenTotal = total
     const cashReceived = paymentMethod === 'Naqd' && received > 0 ? received : null
@@ -1939,6 +1946,7 @@ export default function POSPage() {
     await refreshStock(touchedRowIds)
     closeActiveTabAfterSale()
 
+    setLineSuppliers({})
     if (!txRow || !txItems) {
       // Module "Sotuvni tasdiqlash": the id is a request, not a sale yet.
       const { data: asked } = await (supabase as unknown as SupabaseClient).from('sale_requests')
@@ -2732,10 +2740,12 @@ export default function POSPage() {
 
       {/* Payment: opened by "Sotish" — pick the method, then confirm */}
       <Dialog open={payOpen} onOpenChange={o => { if (!selling) setPayOpen(o) }}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
           <DialogHeader><DialogTitle>{t('pos.scan.payTitle')}</DialogTitle></DialogHeader>
           <div className="min-w-0 space-y-4">
             <SellerSelect value={activeTab.sellerId ?? ''} onChange={id => updateActiveTab(tab => ({ ...tab, sellerId: id || undefined }))} />
+            <SupplierLines suppliers={saleSuppliers} value={lineSuppliers} onChange={setLineSuppliers}
+              lines={[...new Map(cart.filter(l => !l.isGift).map(l => [l.productSizeId, { key: l.productSizeId, label: [l.productName, l.color, l.size === '-' ? '' : l.size].filter(Boolean).join(' · ') }])).values()]} />
             <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 px-4 py-3">
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('pos.scan.total')}</p>
               <p className="text-3xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">{formatPrice(total)}</p>

@@ -18,6 +18,7 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { useProductUnits } from '@/lib/useProductUnits'
 import { useFeatures } from '@/lib/features'
+import { SupplierLines, supplierFields, supplierMissing, useSaleSuppliers, type LineSuppliers } from '@/components/sales/SupplierLines'
 import { isFractionalUnit } from '@/lib/units'
 import { cleanQtyInput, parseQty, roundQty } from '@/lib/qty'
 import { localYmd } from '@/lib/utils/date'
@@ -69,6 +70,8 @@ export default function QuickSalePage() {
   const [method, setMethod] = useState<Method>('cash')
   const [note, setNote] = useState('')
   const [sellerId, setSellerId] = useState('')
+  const saleSuppliers = useSaleSuppliers()
+  const [lineSuppliers, setLineSuppliers] = useState<LineSuppliers>({})
   const [lines, setLines] = useState<Line[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -160,6 +163,7 @@ export default function QuickSalePage() {
   const blocked = filled.some(c => c.over || !(c.priceNum >= 0))
   const needCustomer = method === 'debt' && !customerId
   const canSave = !!warehouseId && filled.length > 0 && !blocked && !needCustomer && !saving
+    && !supplierMissing(lineSuppliers, filled.map(c => c.variantId))
 
   async function save() {
     if (!canSave) { toast.error(needCustomer ? t('prodDilbah.debtNeedsCustomer') : t('kirim.toasts.requiredError')); return }
@@ -169,7 +173,7 @@ export default function QuickSalePage() {
       sale_date: new Date(`${date}T${new Date().toTimeString().slice(0, 5)}:00`).toISOString(),
       branch_id: wh?.branch_id ?? null,
       customer_id: customerId || null,
-      items: filled.map(c => ({ product_size_id: c.variantId, quantity: c.qtyNum, price: r2(c.priceNum), discount_pct: 0 })),
+      items: filled.map(c => ({ product_size_id: c.variantId, quantity: c.qtyNum, price: r2(c.priceNum), discount_pct: 0, ...supplierFields(lineSuppliers[c.variantId]) })),
       discount_amount: 0,
       payment,
       note: note.trim() || null,
@@ -357,6 +361,13 @@ export default function QuickSalePage() {
           {needCustomer && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('prodDilbah.debtNeedsCustomer')}</p>}
         </div>
       </div>
+      )}
+
+      {saleSuppliers.length > 0 && filled.length > 0 && (
+        <div className={cn(cardCls, 'p-4 sm:p-6')}>
+          <SupplierLines suppliers={saleSuppliers} value={lineSuppliers} onChange={setLineSuppliers}
+            lines={filled.map(c => ({ key: c.variantId, label: [c.v?.name, c.v?.color, c.v?.size === '-' ? '' : c.v?.size].filter(Boolean).join(' · ') }))} />
+        </div>
       )}
 
       <SellerSelect value={sellerId} onChange={setSellerId} className="max-w-sm" />

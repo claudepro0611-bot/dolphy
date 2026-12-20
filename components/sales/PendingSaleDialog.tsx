@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { untypedRpc } from '@/lib/approvals'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { useSaleSuppliers } from '@/components/sales/SupplierLines'
 import { useSession } from '@/lib/session/SessionContext'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -18,6 +19,7 @@ export interface SaleRequest {
   id: string; status: 'pending' | 'approved' | 'rejected'; lines: Line[]; total: number; discount: number
   payment_method: string | null; customer_name: string | null; seller_name: string | null; requested_name: string | null
   created_at: string; decided_name: string | null; reason: string | null
+  data?: { items?: { supplier_id?: string; supplier_price?: number }[] }
 }
 
 const DICT = {
@@ -43,8 +45,13 @@ export function PendingSaleDialog({ request: r, onClose, onDone }: { request: Sa
   const [prices, setPrices] = useState<Record<string, string>>({})
   const [reason, setReason] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const suppliers = useSaleSuppliers()
 
   if (!r) return null
+  const supplierOf = (i: number) => {
+    const it = r.data?.items?.[i]
+    return it?.supplier_id ? `${suppliers.find(s => s.id === it.supplier_id)?.name ?? ''} · ${formatPrice(Number(it.supplier_price))}` : ''
+  }
   const priceOf = (l: Line) => prices[`${r.id}:${l.i}`] ?? String(l.price)
   const total = r.lines.reduce((s, l) => s + (l.is_gift ? 0 : (Number(priceOf(l)) - l.price) * l.qty), Number(r.total))
   const close = () => { setPrices({}); setReason(null); onClose() }
@@ -80,6 +87,7 @@ export function PendingSaleDialog({ request: r, onClose, onDone }: { request: Sa
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   {[l.color, l.size === '-' ? '' : l.size].filter(Boolean).join(' · ')} · {l.qty} {l.unit ?? ''}
                 </p>
+                {supplierOf(l.i) && <p className="text-xs text-amber-700 dark:text-amber-400">{supplierOf(l.i)}</p>}
               </div>
               {l.is_gift ? <span className="text-xs text-gray-500">{tx.gift}</span>
                 : canDecide ? (

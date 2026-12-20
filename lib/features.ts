@@ -28,6 +28,7 @@ const DEFAULT_FEATURES: Record<string, boolean> = {
   gifts: false,
   sale_approval: false,
   buy_price: false,
+  sale_supplier: false,
 }
 
 // Last successful load, shared across every mount (Sidebar + each page) so

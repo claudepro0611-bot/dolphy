@@ -61,7 +61,7 @@ export interface ManualSaleLineInput {
   discountPct: number
 }
 
-export interface ManualSaleItem { product_size_id: string; quantity: number; price: number; discount_pct: number }
+export interface ManualSaleItem { supplier_id?: string; supplier_price?: number; product_size_id: string; quantity: number; price: number; discount_pct: number }
 
 /**
  * One payload item per warehouse row: a variant held in several warehouses

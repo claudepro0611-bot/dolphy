@@ -1,6 +1,7 @@
 'use client'
 
 import { SellerSelect } from '@/components/sales/SellerSelect'
+import { SupplierLines, supplierFields, supplierMissing, useSaleSuppliers, useSupplierText, type LineSuppliers } from '@/components/sales/SupplierLines'
 import { NumberInput } from '@/components/ui/NumberInput'
 // Qo'lda sotuv: a retail sale entered from the back office without the POS
 // (paper receipts, phone orders, backdated sales). Date + time (default now),
@@ -190,6 +191,9 @@ export default function ManualSalePage() {
   const [prefilled, setPrefilled] = useState(false)
   // ?edit=<transaction id>: the form edits that sale (update_sale, owner/admin).
   const [editId, setEditId] = useState<string | null>(null)
+  const saleSuppliers = useSaleSuppliers()
+  const supplierText = useSupplierText()
+  const [lineSuppliers, setLineSuppliers] = useState<LineSuppliers>({})
   const [editSale, setEditSale] = useState<EditSale | null>(null)
   const [editLinesBuilt, setEditLinesBuilt] = useState(false)
   // "To'lov qabul qilish" from the saved-sale toast (customer of that sale).
@@ -556,6 +560,8 @@ export default function ManualSalePage() {
   // ─── Save ────────────────────────────────────────────────────────────────
   async function save() {
     if (!valid || saving) return
+    if (!editId && supplierMissing(lineSuppliers, computed.map(c => c.v!.id))) { toast.error(supplierText.missing); return }
+    const supplierByRow = new Map(computed.flatMap(c => [c.v!.id, ...c.v!.rows.map(r => r.id)].map(id => [id, lineSuppliers[c.v!.id]] as const)))
     setSaving(true)
     const payload: ManualSalePayload = {
       sale_date: localIso(date, time),
@@ -564,7 +570,7 @@ export default function ManualSalePage() {
       customer_name: customer ? null : t('dashboard.recentSales.guestCustomer'),
       items: splitItems(computed.map(c => ({
         sizeId: c.v!.id, rows: c.v!.rows, quantity: c.qty, price: round2(c.price), discountPct: c.disc,
-      }))),
+      }))).map(it => ({ ...it, ...(editId ? {} : supplierFields(supplierByRow.get(it.product_size_id))) })),
       discount_amount: 0,
       payment: {
         cash: round2(payNums.cash), card: round2(payNums.card), transfer: round2(payNums.transfer), debt: round2(payNums.debt),
@@ -577,6 +583,7 @@ export default function ManualSalePage() {
         ? await untypedRpc(createClient(), 'create_manual_sale_for_seller', { p_data: payload, p_seller_id: sellerId })
         : await untypedRpc(createClient(), MANUAL_SALE_RPC, { p_data: payload })
     setSaving(false)
+    if (/supplier_sale_edit/.test(error?.message ?? '')) { toast.error("Yetkazuvchili sotuvni tahrirlab bo'lmaydi: o'chirib, qayta kiriting"); return }
     if (error && editId && /sale_has_returns|forbidden|period_locked|not_found/.test(error.message ?? '')) {
       toast.error(t(docEditErrorKey(error.message)))
       return
@@ -879,6 +886,12 @@ export default function ManualSalePage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className={cn(prodCardCls, 'p-5')}>
           {!editId && <SellerSelect value={sellerId} onChange={setSellerId} className="mb-4" />}
+          {!editId && saleSuppliers.length > 0 && (
+            <div className="mb-4">
+              <SupplierLines suppliers={saleSuppliers} value={lineSuppliers} onChange={setLineSuppliers}
+                lines={computed.filter(c => c.v).map(c => ({ key: c.v!.id, label: [c.p?.name, c.v!.color, c.v!.size === '-' ? '' : c.v!.size].filter(Boolean).join(' · ') }))} />
+            </div>
+          )}
           <NoteField value={note} onChange={setNote} />
         </div>
         <div className={cn(prodCardCls, 'p-5 space-y-3')}>
