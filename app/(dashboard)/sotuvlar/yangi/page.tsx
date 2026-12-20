@@ -603,7 +603,7 @@ export default function ManualSalePage() {
     const debtText = res.debtAdded && res.debtAdded > 0 ? ` · ${t('sales.manual.debtAdded')}: ${formatPrice(res.debtAdded)}` : ''
     if (res.pending) {
       toast.success(`${t('sidebar.saleSent')}: ${formatPrice(res.total ?? total)}`)
-      router.push('/sotuv-tasdiqlash')
+      router.push('/sotuvlar')
       return
     }
     toast.success(t('sales.manual.saved'), {

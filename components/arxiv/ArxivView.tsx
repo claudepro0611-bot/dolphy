@@ -11,6 +11,8 @@ import { useRouter } from 'next/navigation'
 import { useDeleteRetailDoc } from '@/lib/retailDocActions'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { MiniBadge } from '@/components/ui/MiniBadge'
+import { PendingSaleDialog, type SaleRequest } from '@/components/sales/PendingSaleDialog'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { ReturnModal, type ReturnableItem } from '@/components/arxiv/ReturnModal'
 import { ExchangeModal, type ExchangeTarget } from '@/components/arxiv/ExchangeModal'
 import { printElement } from '@/components/pos/printReceipt'
@@ -309,6 +311,27 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
   const paginatedShifts = filteredShifts.slice((shiftPage - 1) * ITEMS_PER_PAGE, shiftPage * ITEMS_PER_PAGE)
 
   // ─── Tab 2: Sales archive ───────────────────────────────────────────────
+  // Module "Sotuvni tasdiqlash": sales still waiting are listed first. They are
+  // not sales yet, so sums and exports leave them out.
+  const [requests, setRequests] = useState<SaleRequest[]>([])
+  const [openRequest, setOpenRequest] = useState<SaleRequest | null>(null)
+  const fetchRequests = useCallback(async () => {
+    if (!hasSales) return
+    const { data } = await applyBranch((createClient() as unknown as SupabaseClient).from('sale_requests').select('*').eq('status', 'pending'))
+      .order('created_at', { ascending: false }).limit(200)
+    setRequests((data ?? []) as SaleRequest[])
+  }, [applyBranch, hasSales])
+  useEffect(() => {
+    let alive = true
+    void (async () => { if (alive) await fetchRequests() })()
+    const timer = setInterval(() => { void fetchRequests() }, 20000)
+    return () => { alive = false; clearInterval(timer) }
+  }, [fetchRequests])
+  const pendingRows: TransactionRow[] = requests.map(r => ({
+    id: r.id, customer_name: r.customer_name, total_amount: Number(r.total), net_amount: Number(r.total), returned_amount: 0,
+    status: 'pending', date: r.created_at, created_at: r.created_at, payment_method: r.payment_method ?? '',
+    cashier_name: r.seller_name ?? r.requested_name,
+  }))
   const [saleProductFilter, setSaleProductFilter] = useState('all')
   const [saleCashierFilter, setSaleCashierFilter] = useState('all')
   const [salePaymentFilter, setSalePaymentFilter] = useState('all')
@@ -373,12 +396,12 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
   // stay available in the table settings (hidden by default).
   const saleColumns: DataTableColumn<TransactionRow>[] = [
     { id: 'time', label: t('arxiv.salesTable.time'), render: tr => formatDateTime(tr.created_at), sortValue: tr => tr.created_at, className: 'tabular-nums text-gray-500 dark:text-gray-400' },
-    { id: 'receipt', label: t('arxiv.salesTable.receipt'), render: tr => receiptNumber(tr), sortValue: tr => tr.number ?? 0, className: 'font-mono text-[12.5px]' },
+    { id: 'receipt', label: t('arxiv.salesTable.receipt'), render: tr => (tr.status === 'pending' ? '—' : receiptNumber(tr)), sortValue: tr => tr.number ?? 0, className: 'font-mono text-[12.5px]' },
     { id: 'customer', label: t('arxiv.salesTable.customer'), render: tr => tr.customer_name ?? '—', sortValue: tr => tr.customer_name, maxWidth: 260, className: 'text-gray-900 dark:text-gray-100' },
     {
       id: 'amount', label: t('arxiv.salesTable.amount'), align: 'right', render: tr => formatPrice(tr.net_amount), sortValue: tr => Number(tr.net_amount),
       className: 'tabular-nums font-semibold text-gray-900 dark:text-gray-100',
-      sum: list => formatPrice(list.reduce((s, tr) => s + Number(tr.net_amount), 0)),
+      sum: list => formatPrice(list.reduce((s, tr) => s + (tr.status === 'pending' ? 0 : Number(tr.net_amount)), 0)),
     },
     {
       id: 'status', label: t('arxiv.salesTable.status'), sortValue: tr => tr.status, title: tr => tr.status,
@@ -390,7 +413,7 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
               {t('settings.shop.tile.partReturned')}
             </span>
           )}
-          {!isTxnReturnable(tr.id) && (
+          {tr.status !== 'pending' && !isTxnReturnable(tr.id) && (
             <span className="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs text-gray-500 dark:text-gray-400">
               {t('arxiv.legacyBadge')}
             </span>
@@ -700,15 +723,17 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
           </div>
         </div>
       ) : activeTab === 'sales' ? (
+        <>
+        <PendingSaleDialog request={openRequest} onClose={() => setOpenRequest(null)} onDone={() => { void fetchRequests(); void fetchSales() }} />
         <DataTable
           tableId="sales"
-          rows={filteredSales}
+          rows={[...pendingRows, ...filteredSales]}
           columns={saleColumns}
           getRowId={tr => tr.id}
           loading={loading}
           emptyIcon={ArchiveIcon}
           emptyText={t('arxiv.empty')}
-          onRowClick={tr => setSelectedTxn(tr)}
+          onRowClick={tr => (tr.status === 'pending' ? setOpenRequest(requests.find(r => r.id === tr.id) ?? null) : setSelectedTxn(tr))}
           actions={saleDelete.canEdit ? tr => (tr.status === 'completed' && !Number(tr.returned_amount) ? (
             <div className="flex items-center gap-0.5">
               <RowActionButton kind="edit" label={t('docEdit.edit')} onClick={() => router.push(`/sotuvlar/yangi?edit=${tr.id}`)} />
@@ -736,6 +761,7 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
           }}
           filtersActive={!!saleDatePreset || saleProductFilter !== 'all' || saleCashierFilter !== 'all' || salePaymentFilter !== 'all' || !!saleSearch}
         />
+        </>
       ) : (
         <div className="space-y-4">
           {/* Filters */}

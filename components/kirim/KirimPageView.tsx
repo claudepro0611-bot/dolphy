@@ -274,6 +274,7 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
     if (prodErr || whErr) { toast.error(t('common.error')); return }
     if (groupErr) console.error('[Sizes] product_groups fetch error (size_type column missing? Run migration):', groupErr.message)
     setProducts((prodData as ProductRow[]).map(mapProduct))
+    productBuy.current = new Map((prodData as unknown as { id: string; purchase_price?: number | null }[]).map(r => [r.id, Number(r.purchase_price ?? 0)]))
     const map = new Map<string, SizeType>()
     for (const g of (groupData ?? []) as { name: string; size_type: string | null }[]) {
       map.set(g.name, (g.size_type as SizeType) ?? 'clothing')
@@ -502,10 +503,12 @@ export function KirimPageView({ openingOnly = false }: { openingOnly?: boolean }
   }, [supplierListId])
   // Once per product + supplier, so clearing the field to retype is not undone.
   const listFilledFor = useRef('')
+  const productBuy = useRef(new Map<string, number>())
   useEffect(() => {
     const key = `${form.productId}|${supplierListId ?? ''}`
     if (!form.productId || listFilledFor.current === key) return
-    const p = supplierPrices.get(form.productId)
+    // The supplier's price list first, else the product's own purchase price.
+    const p = supplierPrices.get(form.productId) ?? productBuy.current.get(form.productId)
     if (p === undefined || !(p > 0)) return
     listFilledFor.current = key
     setForm(prev => (prev.purchasePrice ? prev : { ...prev, purchasePrice: String(roundMoney(p)) }))

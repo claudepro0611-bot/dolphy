@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useFeatures } from '@/lib/features'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import {
@@ -85,6 +86,8 @@ interface ProductListItem extends Product {
   /** m² / pieces in one korobka (kafel); null when not set. */
   boxM2?: number | null
   boxPcs?: number | null
+  /** products.purchase_price (migration 20261221000004). */
+  purchasePrice?: number
 }
 
 function mapProduct(row: ProductRow): ProductListItem {
@@ -95,6 +98,7 @@ function mapProduct(row: ProductRow): ProductListItem {
     sku: row.sku ?? '',
     category: row.category ?? '',
     price: Number(row.price),
+    purchasePrice: Number((row as { purchase_price?: number | string | null }).purchase_price ?? 0),
     description: row.description ?? '',
     colors: row.colors ?? [],
     minStock: Number(row.min_stock ?? 0),
@@ -170,12 +174,12 @@ function SortHeader({ label, active, dir, onClick }: { label: string; active: bo
 }
 
 const emptyAddForm = {
-  name: '', skuPrefix: '', barcode: '', category: '', price: '', minStock: '', colors: [] as string[], description: '', warehouseId: '',
+  name: '', skuPrefix: '', barcode: '', category: '', price: '', purchasePrice: '', minStock: '', colors: [] as string[], description: '', warehouseId: '',
   aliases: [] as string[], brand: '', country: '', sizeType: '' as SizeType | '', unit: 'dona' as RetailUnit,
   boxM2: '', boxPcs: '',
 }
 const emptyEditForm = {
-  name: '', sku: '', barcode: '', category: '', price: '', minStock: '',
+  name: '', sku: '', barcode: '', category: '', price: '', purchasePrice: '', minStock: '',
   colors: [] as string[], description: '', status: 'active' as Product['status'], warehouseId: '',
   aliases: [] as string[], brand: '', country: '', sizeType: '' as SizeType | '', unit: 'dona' as RetailUnit,
   boxM2: '', boxPcs: '',
@@ -378,6 +382,8 @@ export default function MahsulotlarPage() {
   const sizesOn = sizesEnabled(companySettings.retail)
   // Units module (food profile) + products.unit column (migration 20261123000003).
   const unitColumn = useColumnProbe('products', 'unit', products.some(p => p.unit !== undefined))
+  // Module "Olish narxi bilan" (KAAF): purchase price first, selling price optional.
+  const { features } = useFeatures()
   const unitsOn = companySettings.retail.units && unitColumn
   const brandOptions = useMemo(() => {
     const names = new Set<string>()
@@ -671,6 +677,7 @@ export default function MahsulotlarPage() {
         barcode: addForm.barcode.trim() || null,
         category: addForm.category || null,
         price: Number(addForm.price),
+        ...(features.buy_price ? { purchase_price: Number(addForm.purchasePrice) || 0 } : {}),
         // Blank = 0 = no low-stock alert (the old fixed 5 flooded the bell).
         min_stock: addForm.minStock.trim() || '0',
         colors: uniqueColors(addForm.colors),
@@ -719,7 +726,7 @@ export default function MahsulotlarPage() {
     setEditProduct(p)
     setEditForm({
       name: p.name, sku: p.sku, barcode: p.barcode ?? '', category: p.category,
-      price: String(p.price), minStock: p.minStock ? String(p.minStock) : '',
+      price: String(p.price), purchasePrice: String((p as ProductListItem).purchasePrice || ''), minStock: p.minStock ? String(p.minStock) : '',
       colors: [...p.colors], description: p.description, status: p.status,
       warehouseId: p.warehouseId || warehouses[0]?.id || '',
       aliases: p.aliases ?? [],
@@ -769,6 +776,7 @@ export default function MahsulotlarPage() {
         barcode: editForm.barcode.trim() || null,
         category: editForm.category || null,
         price: Number(editForm.price),
+        ...(features.buy_price ? { purchase_price: Number(editForm.purchasePrice) || 0 } : {}),
         min_stock: editForm.minStock.trim() || '0',
         colors: uniqueColors(editForm.colors),
         description: editForm.description.trim(),
@@ -1159,9 +1167,17 @@ export default function MahsulotlarPage() {
                   {formGroupOptions(addForm.category).map(g => <option key={g} value={g}>{g}</option>)}
                 </select>
               </div>
+              {features.buy_price && (
+                <div>
+                  <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    {t('products.modal.buyPrice')}{unitsOn && addForm.unit !== 'dona' ? ` / ${unitLabel(addForm.unit)}` : ''}
+                  </label>
+                  <NumberInput value={addForm.purchasePrice} onChange={e => setAddForm(f => ({ ...f, purchasePrice: e.target.value }))} className={inputCls} placeholder="0" />
+                </div>
+              )}
               <div>
                 <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  {stripStar(t('products.modal.price'))}{unitsOn && addForm.unit !== 'dona' ? ` / ${unitLabel(addForm.unit)}` : ''}
+                  {features.buy_price ? t('products.modal.sellPrice') : stripStar(t('products.modal.price'))}{unitsOn && addForm.unit !== 'dona' ? ` / ${unitLabel(addForm.unit)}` : ''}
                 </label>
                 <NumberInput value={addForm.price} onChange={e => setAddForm(f => ({ ...f, price: e.target.value }))} className={inputCls} placeholder="0" />
               </div>
@@ -1311,11 +1327,19 @@ export default function MahsulotlarPage() {
                   {formGroupOptions(editForm.category).map(g => <option key={g} value={g}>{g}</option>)}
                 </select>
               </div>
+              {features.buy_price && (
+                <div>
+                  <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    {t('products.modal.buyPrice')}{editForm.unit !== 'dona' ? ` / ${unitLabel(editForm.unit)}` : ''}
+                  </label>
+                  <NumberInput value={editForm.purchasePrice} onChange={e => setEditForm(f => ({ ...f, purchasePrice: e.target.value }))} className={inputCls} placeholder="0" />
+                </div>
+              )}
               <div>
                 <label className="block text-[13px] font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  {stripStar(t('products.modal.price'))}{editForm.unit !== 'dona' ? ` / ${unitLabel(editForm.unit)}` : ''}
+                  {features.buy_price ? t('products.modal.sellPrice') : stripStar(t('products.modal.price'))}{editForm.unit !== 'dona' ? ` / ${unitLabel(editForm.unit)}` : ''}
                 </label>
-                <NumberInput value={editForm.price} onChange={e => setEditForm(f => ({ ...f, price: e.target.value }))} className={inputCls} />
+                <NumberInput value={editForm.price} onChange={e => setEditForm(f => ({ ...f, price: e.target.value }))} className={inputCls} placeholder="0" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">

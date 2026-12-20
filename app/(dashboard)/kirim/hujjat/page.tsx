@@ -99,7 +99,7 @@ export default function KirimDocumentPage() {
     const supabase = createClient()
     Promise.all([
       fetchAllRows<{ id: string; name: string; category: string | null; price: number; status: string; warehouse_id: string | null; sku: string | null; barcode: string | null }>((from, to) =>
-        supabase.from('products').select('id, name, category, price, status, warehouse_id, sku, barcode').order('name').order('id').range(from, to)),
+        supabase.from('products').select('*').order('name').order('id').range(from, to)),
       supabase.from('warehouses').select('id, name').order('name'),
       fetchSuppliers(supabase),
       fetchAllRows<{ product_id: string; purchase_price: number | null; updated_at: string | null }>((from, to) =>
@@ -122,6 +122,10 @@ export default function KirimDocumentPage() {
         if (!cur || (r.updated_at ?? '') > cur.at) latest.set(r.product_id, { at: r.updated_at ?? '', price: Number(r.purchase_price) })
       }
       for (const [k, v] of latest) fb.set(k, v.price)
+      // Nothing bought yet: the price typed when the product was created.
+      for (const r of p.data as unknown as { id: string; purchase_price: number | null }[]) {
+        if (!fb.has(r.id) && Number(r.purchase_price) > 0) fb.set(r.id, Number(r.purchase_price))
+      }
       setFallbackBuy(fb)
       setProducts(p.data.map(r => ({ id: r.id, name: r.name, category: r.category ?? '', price: Number(r.price), status: r.status, warehouseId: r.warehouse_id, sku: r.sku ?? '', barcode: r.barcode ?? '' })))
       const whs = w.data ?? []

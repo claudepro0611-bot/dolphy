@@ -17,6 +17,7 @@ import { fetchAllRows } from '@/lib/supabase/helpers'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { useProductUnits } from '@/lib/useProductUnits'
+import { useFeatures } from '@/lib/features'
 import { isFractionalUnit } from '@/lib/units'
 import { cleanQtyInput, parseQty, roundQty } from '@/lib/qty'
 import { localYmd } from '@/lib/utils/date'
@@ -39,7 +40,7 @@ interface Variant {
   id: string; productId: string; name: string; category: string; size: string; color: string
   stock: number; selling: number; purchase: number; warehouseId: string | null
 }
-interface Line { variantId: string; qty: string; price: string }
+interface Line { variantId: string; qty: string; price: string; typed?: boolean }
 type Method = 'cash' | 'card' | 'transfer' | 'debt'
 
 const num = (v: string) => {
@@ -53,6 +54,7 @@ export default function QuickSalePage() {
   const { formatPrice } = useCurrency()
   const router = useRouter()
   const { unitOf, labelOf } = useProductUnits()
+  const { features } = useFeatures()
 
   const [variants, setVariants] = useState<Variant[]>([])
   const [warehouses, setWarehouses] = useState<{ id: string; name: string; branch_id: string | null }[]>([])
@@ -62,9 +64,9 @@ export default function QuickSalePage() {
   const [productPrices, setProductPrices] = useState<Map<string, number>>(new Map())
   const [date, setDate] = useState('')
   const [warehouseId, setWarehouseId] = useState('')
-  // Walk-in, cash: no customer / payment pickers on the quick sale.
-  const customerId = ''
-  const method: Method = 'cash'
+  // Walk-in and cash by default; nasiya needs a customer.
+  const [customerId, setCustomerId] = useState('')
+  const [method, setMethod] = useState<Method>('cash')
   const [note, setNote] = useState('')
   const [sellerId, setSellerId] = useState('')
   const [lines, setLines] = useState<Line[]>([])
@@ -124,7 +126,7 @@ export default function QuickSalePage() {
     if (pricedFor === customerId) return
     setLines(prev => prev.map(l => {
       const v = variants.find(x => x.id === l.variantId)
-      return v ? { ...l, price: String(priceOf(v)) } : l
+      return v && !l.typed ? { ...l, price: String(priceOf(v)) } : l
     }))
     setPricedFor(customerId)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -156,7 +158,7 @@ export default function QuickSalePage() {
   const filled = computed.filter(c => c.qtyNum > 0)
   const total = r2(filled.reduce((s, c) => s + c.total, 0))
   const blocked = filled.some(c => c.over || !(c.priceNum >= 0))
-  const needCustomer = false
+  const needCustomer = method === 'debt' && !customerId
   const canSave = !!warehouseId && filled.length > 0 && !blocked && !needCustomer && !saving
 
   async function save() {
@@ -186,7 +188,7 @@ export default function QuickSalePage() {
     const res = parseManualSaleResult(data)
     if (res.pending) toast.success(`${t('sidebar.saleSent')}: ${formatPrice(total)}`)
     else toast.success(`${t('prodDilbah.quickSaleSaved')}${res.number ? ` №${res.number}` : ''}: ${formatPrice(total)}`)
-    router.push(res.pending ? '/sotuv-tasdiqlash' : '/sotuvlar')
+    router.push('/sotuvlar')
   }
 
   return (
@@ -256,7 +258,7 @@ export default function QuickSalePage() {
                     <label className="block">
                       <span className={labelCls}>{t('production.common.price')}</span>
                       <NumberInput inputMode="decimal" value={c.price} placeholder="0"
-                        onChange={e => setLine(c.variantId, { price: e.target.value })} className={cn(fieldCls, bigCls)} />
+                        onChange={e => setLine(c.variantId, { price: e.target.value, typed: true })} className={cn(fieldCls, bigCls)} />
                     </label>
                   </div>
                   <div className="flex items-center justify-between gap-3">
@@ -304,7 +306,7 @@ export default function QuickSalePage() {
                         />
                       </td>
                       <td className="px-4 py-2">
-                        <NumberInput inputMode="decimal" value={c.price} onChange={e => setLine(c.variantId, { price: e.target.value })} placeholder="0"
+                        <NumberInput inputMode="decimal" value={c.price} onChange={e => setLine(c.variantId, { price: e.target.value, typed: true })} placeholder="0"
                           className={cn(fieldCls, 'h-8 text-right tabular-nums')} />
                       </td>
                       <td className="px-4 py-2 text-right tabular-nums whitespace-nowrap font-medium text-gray-900 dark:text-gray-100">{formatPrice(c.total)}</td>
@@ -323,6 +325,39 @@ export default function QuickSalePage() {
           </>
         )}
       </div>
+
+      {/* Payment type and customer: only for firms with sale approval (KAAF). */}
+      {features.sale_approval && (
+      <div className={cn(cardCls, 'grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-6')}>
+        <div>
+          <span className={labelCls}>{t('pos.payment')}</span>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
+            {([['cash', 'Naqd'], ['card', 'Karta'], ['debt', t('pos.split.debt')]] as const).map(([key, label]) => (
+              <button key={key} type="button" onClick={() => setMethod(key)} aria-pressed={method === key}
+                className={cn('rounded-lg px-3 py-2 text-sm font-medium transition-colors border', method === key
+                  ? 'border-gray-100 bg-white text-gray-900 shadow-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100'
+                  : 'border-transparent text-gray-600 dark:text-gray-400')}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <span className={labelCls}>{t('sales.manual.customer')}{method === 'debt' ? ' *' : ''}</span>
+          <div className="flex gap-2">
+            <div className="min-w-0 flex-1">
+              <SearchSelect options={customers.map(c => ({ value: c.id, label: c.name, sublabel: c.phone }))} value={customerId} onChange={setCustomerId} placeholder={t('sales.manual.customerPlaceholder')} />
+            </div>
+            {customerId && (
+              <button type="button" onClick={() => setCustomerId('')} className="shrink-0 rounded-lg border border-gray-200 px-3 text-sm text-gray-600 hover:text-gray-900 dark:border-gray-700 dark:text-gray-400">
+                {t('sales.manual.clearCustomer')}
+              </button>
+            )}
+          </div>
+          {needCustomer && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{t('prodDilbah.debtNeedsCustomer')}</p>}
+        </div>
+      </div>
+      )}
 
       <SellerSelect value={sellerId} onChange={setSellerId} className="max-w-sm" />
 

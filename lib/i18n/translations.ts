@@ -2075,7 +2075,6 @@ export const translations = {
       add: "Boshlang'ich qoldiq kiritish",
     },
     sidebar: {
-      saleApproval: "Sotuvni tasdiqlash",
       saleSent: "Tasdiqlashga yuborildi",
       saleUnapproved: "TASDIQLANMAGAN",
       openingStock: "Boshlang'ich qoldiq",
@@ -3429,6 +3428,8 @@ export const translations = {
       },
       edit: "Tahrirlash",
       modal: {
+        buyPrice: "Olish narxi",
+        sellPrice: "Sotish narxi (ixtiyoriy)",
         editTitle: "Mahsulotni tahrirlash",
         addTitle: "Yangi mahsulot qo'shish",
         name: "Nomi *",
@@ -9393,7 +9394,6 @@ export const translations = {
       add: "Ввести начальный остаток",
     },
     sidebar: {
-      saleApproval: "Подтверждение продаж",
       saleSent: "Отправлено на подтверждение",
       saleUnapproved: "НЕ ПОДТВЕРЖДЕНО",
       openingStock: "Начальный остаток",
@@ -10747,6 +10747,8 @@ export const translations = {
       },
       edit: "Редактировать",
       modal: {
+        buyPrice: "Цена закупки",
+        sellPrice: "Цена продажи (необязательно)",
         editTitle: "Редактировать товар",
         addTitle: "Добавить новый товар",
         name: "Название *",
@@ -16709,7 +16711,6 @@ export const translations = {
       add: "Enter opening stock",
     },
     sidebar: {
-      saleApproval: "Sale approval",
       saleSent: "Sent for approval",
       saleUnapproved: "NOT APPROVED",
       openingStock: "Opening stock",
@@ -18063,6 +18064,8 @@ export const translations = {
       },
       edit: "Edit",
       modal: {
+        buyPrice: "Purchase price",
+        sellPrice: "Selling price (optional)",
         editTitle: "Edit Product",
         addTitle: "Add New Product",
         name: "Name *",
