@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dolphy — do'kon va zavod hisobi</title>
+<meta name="description" content="Dolphy: kassa, ombor, qarz va foyda bitta tizimda.">
+<link rel="icon" href="img/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dolphy — do'kon va zavod hisobi">
+<meta property="og:description" content="Kassa, ombor, qarz va foyda bitta tizimda.">
+<style>
+:root{--ink:#14263d;--soft:#5d6b7e;--blue:#1473e6;--deep:#0f5fc2;--sky:#f4f8fd;--white:#fff;--line:#e4eaf2}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font:19px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--white);color:var(--ink);overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+section{padding:80px 0;scroll-margin-top:76px}
+h1{font-size:clamp(40px,5.6vw,72px);line-height:1.06;letter-spacing:-.03em;font-weight:750}
+h2{font-size:clamp(30px,4vw,48px);line-height:1.1;letter-spacing:-.025em;font-weight:720;margin-bottom:40px;text-align:center}
+h3{font-size:28px;line-height:1.2;letter-spacing:-.01em}
+:focus-visible{outline:3px solid #7ab6ff;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:2px solid transparent;border-radius:999px;padding:14px 30px;font-size:18px;font-weight:650;cursor:pointer;transition:translate .2s,box-shadow .2s,background-color .2s}
+.btn:hover{translate:0 -3px;box-shadow:0 16px 28px -14px rgba(3,30,66,.55)}
+.blue{background:var(--blue);color:#fff}
+.white{background:#fff;color:var(--ink);border-color:var(--line)}
+.outline{border-color:var(--line);color:var(--ink)}
+
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:30px;height:76px}
+header img{height:34px;display:block}
+nav{display:flex;gap:28px;margin-left:auto;color:var(--soft);font-size:17px}
+nav a:hover{color:var(--blue)}
+.lang{display:flex;background:var(--sky);border-radius:999px;padding:4px}
+.lang button{border:0;background:none;color:var(--soft);font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:#fff;color:var(--blue)}
+header .btn{padding:10px 22px;font-size:16px}
+@media (max-width:900px){nav{display:none}.lang{margin-left:auto}header .wrap{gap:12px;padding:0 16px}}
+
+/* bosh qism */
+.hero{padding:88px 0 72px}
+
+.hero .wrap{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.hero p{font-size:21px;color:var(--soft);margin:22px 0 30px;max-width:30ch}
+.cta{display:flex;gap:14px;flex-wrap:wrap}
+
+/* xarita: kirimdan foydagacha */
+
+.flow{background:#fff;border:1px solid var(--line);border-radius:28px;padding:32px 36px 28px}
+.flow-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.flow h2{font-size:clamp(26px,3vw,36px);margin:0;text-align:left}
+.flow-head p{color:var(--soft);font-size:16px}
+.pause{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid var(--blue);background:none;color:var(--blue);cursor:pointer;display:grid;place-items:center}
+.pause svg{width:20px;height:20px;fill:currentColor}
+.board{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:center;margin-top:16px}
+.board>svg{display:block;width:100%;height:auto}
+.land{fill:#f3f7fc;stroke:#fff;stroke-width:3}
+.wire{fill:none;stroke:#d5e4f7;stroke-width:3}
+.wire-dot{fill:#fff;stroke:#b7d0ef;stroke-width:3}
+.route{fill:none;stroke:#bcd9fb;stroke-width:4;stroke-linecap:round;stroke-dasharray:2 11}
+.trail{fill:none;stroke:var(--blue);stroke-width:4;stroke-linecap:round}
+.plate{fill:#fff;filter:drop-shadow(0 10px 12px rgba(20,38,61,.12))}
+.halo{fill:none;stroke:var(--blue);stroke-width:5;opacity:0;transition:opacity .4s}
+.spot.on .halo{opacity:1}
+.spot{cursor:pointer}
+.spot .art{transition:transform .5s cubic-bezier(.2,.9,.3,1.5)}
+.spot.on .art{transform:translateY(-12px)}
+.spot text{font-size:19px;font-weight:700;fill:var(--ink);text-anchor:middle}
+.info{background:var(--sky);border-radius:18px;padding:22px;min-height:190px}
+.info small{display:block;font-size:14px;color:var(--soft)}
+.info small b{color:var(--blue)}
+.info strong{display:block;font-size:23px;line-height:1.25;margin:8px 0}
+.info p{font-size:16px;line-height:1.45;color:var(--soft)}
+.info>div{animation:rise .45s ease-out}
+@keyframes rise{from{opacity:0;translate:0 12px}}
+.steps{display:flex;margin-top:12px;list-style:none}
+.steps li{flex:1;position:relative;text-align:center}
+.steps li:not(:last-child)::before,.steps li:not(:last-child)::after{content:'';position:absolute;top:21px;left:calc(50% + 32px);height:4px;border-radius:4px;background:#d9e5f5;width:calc(100% - 64px)}
+.steps li:not(:last-child)::after{background:var(--blue);width:calc((100% - 64px)*var(--p,0))}
+.steps button{border:0;background:none;cursor:pointer;color:var(--soft);font-weight:650;font-size:16px}
+.steps i{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 6px;border-radius:50%;border:2px solid #c9dcf5;background:#fff;font-style:normal;transition:background-color .3s,color .3s,scale .3s}
+.steps .on button{color:var(--blue)}
+.steps .on i{background:var(--blue);border-color:var(--blue);color:#fff;scale:1.1}
+@media (max-width:860px){.flow{padding:22px 16px}.board{grid-template-columns:1fr}.info{min-height:150px}.steps button{font-size:13px}.steps i{width:38px;height:38px}.steps li::before,.steps li::after{top:17px!important}}
+
+/* sohalar */
+.fields{display:flex;gap:12px;height:310px}
+.field{flex:1;position:relative;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink);cursor:pointer;text-align:left;padding:24px;overflow:hidden;transition:flex .5s cubic-bezier(.2,.8,.2,1),background-color .3s,border-color .3s;display:flex;flex-direction:column;justify-content:flex-end}
+.field svg{color:var(--blue);position:absolute;top:22px;left:22px;width:52px;height:52px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.field b{font-size:22px;line-height:1.15}
+.field span{font-size:17px;max-height:0;opacity:0;overflow:hidden;transition:max-height .5s,opacity .4s,margin .4s}
+.field.on{flex:2.4;background:var(--sky);border-color:var(--blue)}
+.field.on span{max-height:140px;opacity:1;margin-top:12px}
+@media (max-width:900px){.fields{flex-direction:column;height:auto}.field{min-height:120px}.field.on{min-height:220px}.field b{margin-top:72px}}
+
+/* tariflar */
+.price-box{display:grid;grid-template-columns:1.2fr 1fr;border:1px solid var(--line);border-radius:28px;overflow:hidden;background:#fff}
+.pick{padding:40px}
+.plans{display:flex;gap:8px;background:var(--sky);border-radius:999px;padding:6px;margin-bottom:24px}
+.plans button{flex:1;border:0;background:none;color:var(--soft);font-weight:700;border-radius:999px;padding:12px;cursor:pointer;transition:background-color .25s,color .25s}
+.plans button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.mods{display:flex;flex-wrap:wrap;gap:10px}
+.mods label{cursor:pointer}
+.mods input{position:absolute;opacity:0}
+.mods span{display:block;border:2px solid var(--line);border-radius:999px;padding:11px 20px;transition:background-color .2s,border-color .2s,color .2s}
+.mods input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
+.mods input:focus-visible+span{outline:3px solid #7ab6ff}
+.base{color:var(--soft);margin-bottom:18px}
+.total{background:var(--sky);padding:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px}
+.total b{font-size:clamp(56px,7vw,88px);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.total .btn{margin-top:22px}
+@media (max-width:900px){.price-box{grid-template-columns:1fr}.pick,.total{padding:26px}.plans button{padding:10px 4px;font-size:16px}}
+
+/* demo so'rovi */
+.ask{text-align:center;border-top:1px solid var(--line)}
+.ask h2{margin-bottom:32px}
+form{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+form input,form select{width:100%;border:1px solid var(--line);border-radius:14px;padding:16px 20px;background:#fff;color:var(--ink)}
+form .full{grid-column:1/-1}
+form .hp{position:absolute;left:-9999px}
+#status{grid-column:1/-1;min-height:30px}
+@media (max-width:620px){form{grid-template-columns:1fr}}
+footer{padding:32px 0;color:var(--soft);font-size:16px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between}
+
+.js .up{opacity:0;translate:0 50px;transition:opacity .7s,translate .7s cubic-bezier(.2,.8,.2,1),transform .25s,box-shadow .25s,flex .5s,background-color .4s}
+.js .up.in{opacity:1;translate:0 0}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.pos{transform:none}}
+/* tizim haqida */
+.mods-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.mcard{border:1px solid var(--line);border-radius:24px;padding:32px}
+.mcard em,.blind em{font-style:normal;font-weight:750;color:var(--blue);font-size:16px}
+.mcard h3{margin:6px 0}
+.mcard p,.blind p,.startline p,.faq p{color:var(--soft)}
+.mcard ul{list-style:none;margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+.mcard li,.wpanel ul li{position:relative;padding:6px 0 6px 26px;font-size:17px}
+.mcard li::before,.wpanel ul li::before{content:'';position:absolute;left:2px;top:14px;width:11px;height:6px;border:solid var(--blue);border-width:0 0 2px 2px;rotate:-45deg}
+.blind{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.blind>div{border-top:3px solid var(--line);padding-top:18px}
+.blind h3{font-size:24px;margin:4px 0 8px}
+.blind p{font-size:17px}
+.wtabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:24px}
+.wtab{border:1px solid var(--line);background:#fff;color:var(--soft);border-radius:999px;padding:11px 26px;font-weight:700;cursor:pointer}
+.wtab[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.wpanel{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;border:1px solid var(--line);border-radius:28px;padding:36px;animation:rise .4s ease-out}
+.wpanel[hidden]{display:none}
+.wpanel small{font-size:15px;color:var(--soft)}
+.wpanel ul{list-style:none;align-self:center}
+.wflow{display:flex;flex-wrap:wrap;gap:10px 30px;list-style:none;margin:16px 0 22px;counter-reset:f}
+.wflow li{position:relative;counter-increment:f;background:var(--sky);border-radius:12px;padding:10px 16px;font-weight:650;font-size:17px}
+.wflow li:not(:last-child)::after{content:'→';position:absolute;right:-23px;color:var(--blue)}
+.wres{font-size:21px;font-weight:650;line-height:1.35}
+.startline{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;list-style:none;text-align:center}
+.startline li{position:relative}
+.startline li:not(:last-child)::after{content:'';position:absolute;top:25px;left:calc(50% + 36px);width:calc(100% - 52px);height:2px;background:var(--line)}
+.startline i{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 14px;border-radius:50%;border:2px solid var(--blue);color:var(--blue);font-style:normal;font-weight:750}
+.startline h3{font-size:21px;margin-bottom:6px}
+.startline p{font-size:16px}
+.faq{max-width:860px}
+.faq details{border-bottom:1px solid var(--line);padding:20px 4px}
+.faq summary{cursor:pointer;font-weight:650}
+.faq p{margin-top:8px}
+@media (max-width:1000px){.blind,.startline{grid-template-columns:repeat(2,1fr)}.startline li::after{display:none}}
+@media (max-width:800px){.mods-grid,.wpanel{grid-template-columns:1fr}.wpanel{padding:22px;gap:16px}}
+@media (max-width:560px){.blind,.startline{grid-template-columns:1fr}}
+/* bosh qismdagi ixcham xarita */
+.hero{padding:56px 0 48px}
+.hero .wrap{grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:48px}
+.flow{padding:20px 22px 16px;border-radius:24px;box-shadow:0 30px 60px -40px rgba(20,38,61,.3);width:100%;max-width:480px;justify-self:end}
+.flow h2{font-size:22px}
+.flow-head p{font-size:13px}
+.pause{width:40px;height:40px}
+.pause svg{width:15px;height:15px}
+.board{display:flex;flex-direction:column;gap:6px;margin-top:12px;align-items:stretch}
+.hero .flow p{margin:0;max-width:none;font-size:13px}
+.hero .info p{font-size:14px}
+.info{min-height:98px;padding:12px 16px;border-radius:14px}
+.info small{font-size:12px}
+.info strong{font-size:17px;margin:3px 0}
+.info p{font-size:14px;line-height:1.35}
+.spot text{font-size:23px}
+.steps{margin-top:6px}
+.steps i{width:32px;height:32px;margin-bottom:4px;font-size:14px}
+.steps button{font-size:13px}
+.steps li:not(:last-child)::before,.steps li:not(:last-child)::after{top:15px;height:3px;left:calc(50% + 24px)}
+.steps li:not(:last-child)::before{width:calc(100% - 48px)}
+.steps li:not(:last-child)::after{width:calc((100% - 48px)*var(--p,0))}
+@media (max-width:980px){.hero .wrap{grid-template-columns:1fr}.flow{justify-self:stretch;max-width:none}}
+@media (max-width:860px){.flow{padding:16px 12px}.info{height:auto;min-height:118px}.steps li:not(:last-child)::before,.steps li:not(:last-child)::after{top:15px!important}}
+/* tuzatishlar */
+.notes{list-style:none;margin-top:20px;text-align:center;color:var(--soft);font-size:16px}
+.notes li{padding:3px 0}
+.privacy{font-size:15px;color:var(--soft);text-align:center}
+.burger{display:none;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;place-items:center}
+.burger span,.burger span::before,.burger span::after{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);content:''}
+.burger span::before{translate:0 -6px}.burger span::after{translate:0 4px}
+.lang button{min-height:36px}
+footer a{padding:8px 0}
+@media (max-width:900px){
+  .burger{display:grid;order:3}
+  .lang{order:1}
+  header .btn{order:2}
+  nav{display:none;position:absolute;left:0;right:0;top:76px;flex-direction:column;gap:0;background:#fff;border-bottom:1px solid var(--line);padding:6px 20px 14px}
+  nav.open{display:flex}
+  nav a{padding:13px 0;font-size:19px}
+}
+@media (max-width:600px){
+  section{padding:52px 0}
+  .hero{padding:32px 0 24px}
+  h2{margin-bottom:26px}
+  .wrap{padding:0 16px}
+  header .wrap{gap:8px;padding:0 12px}
+  header img{height:28px}
+  header .btn{display:inline-flex;padding:9px 12px;font-size:14px}
+  .lang button{padding:6px 8px;font-size:13px}
+  .mcard{padding:22px}
+  .spot text{font-size:38px}
+  .spot .art>g{transform:scale(1.25)}
+  .flow{padding:14px 8px}
+  .field{min-height:96px}.field.on{min-height:200px}
+}
+@media (max-width:374px){header .btn{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a href="#top"><img src="img/wordmark.png" alt="Dolphy"></a>
+    <nav id="menu">
+      <a href="#tizim" data-ru="Система">Tizim</a>
+      <a href="#boshqaruv" data-ru="Управление">Boshqaruv</a>
+      <a href="#soha" data-ru="Отрасли">Sohalar</a>
+      <a href="#tarif" data-ru="Тарифы">Tariflar</a>
+      <a href="#savol" data-ru="Вопросы">Savollar</a>
+    </nav>
+    <button type="button" class="burger" id="burger" aria-label="Menyu" aria-expanded="false" aria-controls="menu"><span></span></button>
+    <div class="lang"><button type="button" data-lang="uz" aria-pressed="true">UZ</button><button type="button" data-lang="ru" aria-pressed="false">RU</button></div>
+    <a class="btn blue" href="#demo" data-ru="Заказать демо">Demo so'rash</a>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1 data-ru="Продали. Всё посчитано.">Sotdingiz. Hammasi hisoblandi.</h1>
+      <p data-ru="Касса, склад, долги и прибыль — в одной системе.">Kassa, ombor, qarz va foyda bitta tizimda.</p>
+      <div class="cta">
+        <a class="btn blue" href="#demo" data-ru="Заказать демо">Demo so'rash</a>
+        <a class="btn outline" href="#tarif" data-ru="Цены">Narxlar</a>
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-head">
+        <div><h2 data-ru="От прихода до прибыли">Kirimdan foydagacha</h2><p data-ru="Условный пример">Namunaviy holat</p></div>
+        <button type="button" class="pause" id="pause" aria-label="Pauza"></button>
+      </div>
+      <div class="board">
+        <div class="info"><div id="info"></div></div>
+        <svg id="chart" viewBox="290 30 680 470" role="img" aria-label="Kirim, ombor, sotuv va hisobot yo'li">
+          <path class="land" d="M300 120 380 70 470 92 540 40 650 66 720 30 820 80 900 74 955 150 900 190 870 260 770 250 720 180 610 190 530 150 450 180 350 170Z"/>
+          <path class="land" d="M350 170 450 180 530 150 610 190 600 280 660 330 600 390 500 370 460 440 380 400 300 330 330 260Z"/>
+          <path class="land" d="M610 190 720 180 770 250 870 260 850 340 920 400 820 450 720 420 660 455 600 390 660 330 600 280Z"/>
+          <path class="wire" d="M300 116C350 118 370 150 420 156S480 196 520 190 570 128 620 124 700 116 752 130M520 190C490 215 505 250 470 275S420 290 396 314"/>
+          <g id="wires"></g>
+          <path class="route" id="route" d="M800 150C880 190 900 260 830 300S720 420 600 408 420 410 376 326"/>
+          <path class="trail" id="trail" d="M800 150C880 190 900 260 830 300S720 420 600 408 420 410 376 326"/>
+          <g id="spots"></g>
+          <g id="truck"></g>
+        </svg>
+      </div>
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="tizim">
+  <div class="wrap">
+    <h2 data-ru="Из чего состоит система">Tizim nimalardan iborat</h2>
+    <div class="mods-grid">
+      <article class="mcard up"><em>01</em><h3 data-ru="Касса (POS)">Kassa (POS)</h3><p data-ru="Чтобы закрывать продажу быстро и без ошибок.">Sotuvni tez va xatosiz yopish uchun.</p><ul><li data-ru="Продажа сканером и поиском">Skaner va qidiruv bilan sotuv</li><li data-ru="Акции, скидки и подарки">Aksiya, chegirma va sovg'a</li><li data-ru="Возврат и обмен">Qaytarish va almashtirish</li><li data-ru="Открытие и закрытие смены">Smena ochish va yopish</li></ul></article>
+      <article class="mcard up"><em>02</em><h3 data-ru="Склад">Ombor</h3><p data-ru="Чтобы знать, сколько какого товара и где.">Qaysi tovardan qayerda nechta borligini bilish uchun.</p><ul><li data-ru="Несколько складов и филиалов">Bir nechta ombor va filial</li><li data-ru="Перемещения между складами">Omborlar orasida ko'chirish</li><li data-ru="Инвентаризация и брак">Inventarizatsiya va brak</li><li data-ru="Печать этикеток со штрихкодом">Shtrix-kodli yorliq chop etish</li></ul></article>
+      <article class="mcard up"><em>03</em><h3 data-ru="Клиенты и поставщики">Mijoz va yetkazuvchi</h3><p data-ru="Кто кому сколько должен — в одном месте.">Kim kimga qancha qarzligi bir joyda.</p><ul><li data-ru="Баланс каждого клиента и поставщика">Har bir mijoz va yetkazuvchi balansi</li><li data-ru="Акт сверки">Akt-sverka</li><li data-ru="Прайс-лист для оптовика">Ulgurji mijozga prays-list</li><li data-ru="Приход и возврат поставщику">Kirim va yetkazuvchiga qaytarish</li></ul></article>
+      <article class="mcard up"><em>04</em><h3 data-ru="Производство">Ishlab chiqarish</h3><p data-ru="Отдельный раздел для заводов.">Zavodlar uchun alohida bo'lim.</p><ul><li data-ru="Приём сырья">Xom ashyo qabuli</li><li data-ru="Производство по рецептурам">Retsept bo'yicha ishlab chiqarish</li><li data-ru="Заказы и продажи завода">Buyurtma va zavod sotuvi</li><li data-ru="Касса и отчёты завода">Zavod kassasi va hisobotlar</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<section id="muammo">
+  <div class="wrap">
+    <h2 data-ru="Четыре слепые зоны бизнеса">Biznesdagi to'rtta ko'r nuqta</h2>
+    <div class="blind">
+      <div class="up"><em>01</em><h3 data-ru="Остаток">Qoldiq</h3><p data-ru="Если продажи и склад ведутся отдельно, наличие не узнать без пересчёта.">Sotuv va ombor alohida yuritilsa, tovar borligini sanamaguncha bilib bo'lmaydi.</p></div>
+      <div class="up"><em>02</em><h3 data-ru="Долг">Qarz</h3><p data-ru="Долги остаются в тетради, и непонятно, кто сколько вернул.">Nasiya daftarda qolib ketadi, kim qancha qaytargani chalkashadi.</p></div>
+      <div class="up"><em>03</em><h3 data-ru="Прибыль">Foyda</h3><p data-ru="Выручка видна, но без себестоимости и расходов прибыль неизвестна.">Tushum ko'rinadi, lekin tannarx va xarajat ayrilmagani uchun foyda noma'lum.</p></div>
+      <div class="up"><em>04</em><h3 data-ru="Контроль">Nazorat</h3><p data-ru="Не видно, кто что изменил и сколько денег должно быть в кассе.">Kim nimani o'zgartirgani va kassada qancha pul bo'lishi kerakligi ko'rinmaydi.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="boshqaruv">
+  <div class="wrap">
+    <h2 data-ru="Пять направлений в одном управлении">Besh yo'nalish bitta boshqaruvda</h2>
+    <div class="wtabs" role="group">
+      <button type="button" class="wtab" aria-selected="true" data-i="0" data-ru="Продажи">Sotuv</button>
+      <button type="button" class="wtab" aria-selected="false" data-i="1" data-ru="Склад">Ombor</button>
+      <button type="button" class="wtab" aria-selected="false" data-i="2" data-ru="Закупки">Xarid</button>
+      <button type="button" class="wtab" aria-selected="false" data-i="3" data-ru="Финансы">Moliya</button>
+      <button type="button" class="wtab" aria-selected="false" data-i="4" data-ru="Аналитика">Tahlil</button>
+    </div>
+    <div class="wpanel">
+      <div><small data-ru="Кассир, менеджер">Kassir, menejer</small><ol class="wflow"><li data-ru="Товар">Tovar</li><li data-ru="Чек">Chek</li><li data-ru="Оплата">To'lov</li><li data-ru="Остаток">Qoldiq</li></ol><p class="wres" data-ru="Каждая продажа сразу видна в остатках и отчётах.">Har bir sotuv qoldiq va hisobotda darhol ko'rinadi.</p></div>
+      <ul><li data-ru="Несколько чеков на кассе одновременно">Kassada bir necha chekni parallel yuritish</li><li data-ru="Акции и скидки считаются сами">Aksiya va chegirma o'zi hisoblanadi</li><li data-ru="Печать чека и история продаж">Chek chop etish va sotuvlar tarixi</li></ul>
+    </div>
+    <div class="wpanel" hidden>
+      <div><small data-ru="Кладовщик">Omborchi</small><ol class="wflow"><li data-ru="Приход">Kirim</li><li data-ru="Остаток">Qoldiq</li><li data-ru="Перемещение">Ko'chirish</li><li data-ru="Пересчёт">Sanoq</li></ol><p class="wres" data-ru="Ответ об остатке всегда готов.">Qoldiq so'ralganda javob tayyor.</p></div>
+      <ul><li data-ru="Остатки по складам и филиалам">Ombor va filial bo'yicha qoldiq</li><li data-ru="Учёт брака и списаний">Brak va hisobdan chiqarish qaydi</li><li data-ru="Инвентаризация показывает расхождения">Inventarizatsiyada farq ko'rinadi</li></ul>
+    </div>
+    <div class="wpanel" hidden>
+      <div><small data-ru="Снабженец, менеджер">Ta'minotchi, menejer</small><ol class="wflow"><li data-ru="Приход">Kirim</li><li data-ru="Себестоимость">Tannarx</li><li data-ru="Долг">Qarz</li><li data-ru="Сверка">Sverka</li></ol><p class="wres" data-ru="Меньше споров в расчётах с поставщиком.">Yetkazuvchi bilan hisob-kitobda tortishuv kamayadi.</p></div>
+      <ul><li data-ru="Сохраняются цена прихода и себестоимость">Kirim narxi va tannarx saqlanadi</li><li data-ru="Возврат поставщику">Yetkazuvchiga qaytarish</li><li data-ru="Акт сверки с каждым поставщиком">Har bir yetkazuvchi bilan akt-sverka</li></ul>
+    </div>
+    <div class="wpanel" hidden>
+      <div><small data-ru="Бухгалтер, владелец">Hisobchi, egasi</small><ol class="wflow"><li data-ru="Выручка">Tushum</li><li data-ru="Расход">Xarajat</li><li data-ru="Долг">Qarz</li><li data-ru="Касса">Kassa</li></ol><p class="wres" data-ru="Понятно, сколько денег должно быть в кассе.">Kassada qancha pul bo'lishi kerakligi ma'lum.</p></div>
+      <ul><li data-ru="Расходы по категориям">Xarajatlar kategoriya bo'yicha</li><li data-ru="Долги клиентов и их погашение">Mijoz qarzi va uning qaytishi</li><li data-ru="Курс валют: сум и доллар">Valyuta kursi: so'm va dollar</li></ul>
+    </div>
+    <div class="wpanel" hidden>
+      <div><small data-ru="Владелец, руководитель">Egasi, rahbar</small><ol class="wflow"><li data-ru="Продажи">Sotuv</li><li data-ru="Прибыль">Foyda</li><li data-ru="Сравнение">Taqqoslash</li><li data-ru="Решение">Qaror</li></ol><p class="wres" data-ru="Видно, какой товар и филиал приносит прибыль.">Qaysi tovar va filial foyda berayotgani ko'rinadi.</p></div>
+      <ul><li data-ru="По товарам, категориям и кассирам">Mahsulot, kategoriya va kassir bo'yicha</li><li data-ru="Сравнение периодов">Davrlarni solishtirish</li><li data-ru="Выгрузка отчёта в файл">Hisobotni faylga yuklab olish</li></ul>
+    </div>
+  </div>
+</section>
+
+<section id="soha">
+  <div class="wrap">
+    <h2 data-ru="Ваша отрасль">Sizning sohangiz</h2>
+    <div class="fields">
+      <button type="button" class="field on">
+        <svg viewBox="0 0 24 24"><path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3c-1 3-7 3-8 0z"/></svg>
+        <b data-ru="Одежда и обувь">Kiyim va poyabzal</b><span data-ru="Учёт по размерам и цветам, штрихкод, долги клиентов.">O'lcham va rang bo'yicha hisob, shtrix-kod, mijoz qarzi.</span>
+      </button>
+      <button type="button" class="field">
+        <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12h-11zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <b data-ru="Продукты">Oziq-ovqat</b><span data-ru="Килограммы и литры, весовые этикетки, брак и списание.">Kg va litr, tarozi yorlig'i, brak va hisobdan chiqarish.</span>
+      </button>
+      <button type="button" class="field">
+        <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg>
+        <b data-ru="Плитка и стройматериалы">Kafel va qurilish mollari</b><span data-ru="Продажа в м², отдельный прайс для оптовика.">m² da sotuv, ulgurji mijozga alohida narx.</span>
+      </button>
+      <button type="button" class="field">
+        <svg viewBox="0 0 24 24"><path d="M3 21V10l6 4v-4l6 4V5h4l2 16z"/><path d="M7 18h2M13 18h2"/></svg>
+        <b data-ru="Заводы">Zavodlar</b><span data-ru="Приём сырья, рецептуры, производство и продажа.">Xom ashyo qabuli, retsept, ishlab chiqarish va sotuv.</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="boshlash">
+  <div class="wrap">
+    <h2 data-ru="Как мы начинаем">Ishni qanday boshlaymiz</h2>
+    <ol class="startline">
+      <li class="up"><i>1</i><h3 data-ru="Разговор">Suhbat</h3><p data-ru="Уточняем тип бизнеса, число филиалов и складов.">Biznes turi, filial va omborlar soni aniqlanadi.</p></li>
+      <li class="up"><i>2</i><h3 data-ru="Настройка">Sozlash</h3><p data-ru="Создаём фирму, сотрудников и доступы.">Firma, xodimlar va ruxsatlar ochiladi.</p></li>
+      <li class="up"><i>3</i><h3 data-ru="Ввод данных">Ma'lumot kiritish</h3><p data-ru="Вносим товары и начальные остатки.">Mahsulotlar va boshlang'ich qoldiq kiritiladi.</p></li>
+      <li class="up"><i>4</i><h3 data-ru="Начало работы">Ish boshlash</h3><p data-ru="Кассир продаёт, руководитель смотрит отчёты.">Kassir sotadi, rahbar hisobotni ko'radi.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="tarif">
+  <div class="wrap">
+    <h2 data-ru="Соберите свой тариф">Tarifingizni yig'ing</h2>
+    <div class="price-box up">
+      <div class="pick">
+        <div class="plans">
+          <button type="button" data-plan="" aria-pressed="true" data-ru="Start">Start</button>
+          <button type="button" data-plan="reports,barcode,excel" aria-pressed="false" data-ru="Бизнес">Biznes</button>
+          <button type="button" data-plan="reports,barcode,excel,hr,marketing" aria-pressed="false" data-ru="Премиум">Premium</button>
+        </div>
+        <p class="base" data-ru="Всегда внутри: касса, склад, клиенты, поставщики.">Har doim ichida: kassa, ombor, mijozlar, yetkazuvchilar.</p>
+        <div class="mods">
+          <label><input type="checkbox" value="reports" data-price="60000"><span data-ru="Отчёты">Hisobotlar</span></label>
+          <label><input type="checkbox" value="barcode" data-price="60000"><span data-ru="Штрихкоды">Shtrix-kod</span></label>
+          <label><input type="checkbox" value="excel" data-price="60000"><span data-ru="Импорт из Excel">Exceldan import</span></label>
+          <label><input type="checkbox" value="hr" data-price="120000"><span data-ru="Сотрудники (HR)">Xodimlar (HR)</span></label>
+          <label><input type="checkbox" value="marketing" data-price="120000"><span data-ru="Маркетинг">Marketing</span></label>
+        </div>
+      </div>
+      <div class="total">
+        <b id="price">199 000</b>
+        <span data-ru="сум в месяц">so'm / oyiga</span>
+        <a class="btn blue" id="choose" href="#demo" data-ru="Выбрать">Tanlash</a>
+      </div>
+    </div>
+    <ul class="notes">
+      <li data-ru="Отчёты о продажах и прибыли входят в модуль «Отчёты» (Бизнес и Премиум).">Sotuv va foyda hisobotlari «Hisobotlar» modulida (Biznes va Premium).</li>
+      <li data-ru="Лимиты пользователей, складов и филиалов уточняются при настройке.">Foydalanuvchi, ombor va filial limitlari sozlashda kelishiladi.</li>
+      <li data-ru="Цена производственного раздела согласуется отдельно.">Ishlab chiqarish bo'limi narxi alohida kelishiladi.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="savol">
+  <div class="wrap faq">
+    <h2 data-ru="Частые вопросы">Ko'p so'raladigan savollar</h2>
+    <details><summary data-ru="Нужно ли устанавливать программу?">Dastur o'rnatish kerakmi?</summary><p data-ru="Нет, Dolphy открывается в браузере.">Yo'q, Dolphy brauzerda ochiladi.</p></details>
+    <details><summary data-ru="Работает ли без интернета?">Internet uzilsa ishlaydimi?</summary><p data-ru="Пока система работает только с интернетом.">Hozircha tizim internet bilan ishlaydi.</p></details>
+    <details><summary data-ru="Подойдёт для нескольких филиалов?">Bir nechta filialga mos keladimi?</summary><p data-ru="Да. Каждый филиал ведётся отдельно, руководитель видит все вместе.">Ha. Har bir filial alohida yuritiladi, rahbar hammasini birga ko'radi.</p></details>
+    <details><summary data-ru="Видит ли сотрудник всё?">Xodim hamma narsani ko'radimi?</summary><p data-ru="Нет. Владелец решает, какие разделы открыты.">Yo'q. Qaysi bo'lim ochilishini egasi belgilaydi.</p></details>
+    <details><summary data-ru="Вводить товары по одному?">Mahsulotlarni bittalab kiritaymi?</summary><p data-ru="Можно импортировать из Excel — в тарифах Бизнес и Премиум.">Exceldan import qilish mumkin, u Biznes va Premium tariflarida.</p></details>
+    <details><summary data-ru="От чего зависит цена?">Narx nimaga qarab o'zgaradi?</summary><p data-ru="Базовый набор 199 000 сум, к нему добавляется цена выбранных модулей.">Asosiy to'plam 199 000 so'm, qo'shilgan modullar narxi ustiga qo'shiladi.</p></details>
+  </div>
+</section>
+
+<section class="ask" id="demo">
+  <div class="wrap">
+    <h2 data-ru="Покажем на вашем бизнесе">Biznesingizda ko'rsatib beramiz</h2>
+    <form id="form">
+      <input name="name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Ismingiz" data-ru-ph="Ваше имя" aria-label="Ismingiz">
+      <input name="phone" type="tel" required maxlength="30" pattern="\+?[0-9 ()\-]{7,}" autocomplete="tel" placeholder="Telefon raqamingiz" data-ru-ph="Ваш телефон" aria-label="Telefon raqamingiz">
+      <select name="business" class="full" aria-label="Biznes yo'nalishi">
+        <option value="Chakana savdo" data-ru="Розничная торговля">Chakana savdo</option>
+        <option value="Ishlab chiqarish" data-ru="Производство">Ishlab chiqarish</option>
+        <option value="Boshqa" data-ru="Другое">Boshqa</option>
+      </select>
+      <input type="hidden" name="note">
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn blue full" type="submit" data-ru="Отправить">Yuborish</button>
+      <p class="full privacy" data-ru="Имя и номер используются только для связи с вами.">Ism va raqamingiz faqat siz bilan bog'lanish uchun ishlatiladi.</p>
+      <div id="status" role="status"></div>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap"><span>© 2026 Dolphy</span><a href="https://dolphy.uz/login" data-ru="Войти">Kirish</a></div></footer>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+let lang = localStorage.getItem('dolphy-lang') === 'ru' ? 'ru' : 'uz'
+const L = (uz, ru) => lang === 'ru' ? ru : uz
+const money = n => n.toLocaleString('ru-RU')
+
+// ---------- Xarita: kirimdan foydagacha ----------
+const STOPS = [
+  { name: ['Kirim', 'Приход'], title: ['Tovar qabul qilindi', 'Товар принят'], text: ['Miqdor va tannarx yozildi, yetkazuvchi hisobi yangilandi', 'Количество и себестоимость записаны, счёт поставщика обновлён'] },
+  { name: ['Ombor', 'Склад'], title: ['Qoldiq yangilandi', 'Остаток обновлён'], text: ["Qaysi omborda nechta borligi ko'rinadi", 'Видно, сколько и на каком складе'] },
+  { name: ['Sotuv', 'Продажа'], title: ['Chek yopildi', 'Чек проведён'], text: ["Do'kon kassasida sotildi, qoldiq o'zi kamaydi", 'Продано на кассе, остаток уменьшился сам'] },
+  { name: ['Foyda', 'Прибыль'], title: ["Foyda ko'rindi", 'Прибыль видна'], text: ['Tannarx va xarajat ayirilgan natija hisobotda', 'В отчёте результат за вычетом себестоимости и расходов'] }]
+const NS = 'http://www.w3.org/2000/svg'
+const svg = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag)
+  for (const k in attrs) e.setAttribute(k, attrs[k])
+  if (parent) parent.append(e)
+  return e
+}
+// Izometrik quti: (x, y) old burchak, a o'ng tomon, b chap tomon, h balandlik.
+const iso = (g, x, y, a, b, h, top = '#fff', left = '#cfe3fd', right = '#8fc0f7') => {
+  const A = [a * .87, -a * .5], B = [-b * .87, -b * .5]
+  const poly = (pts, fill) => svg('polygon', { points: pts.map(p => p.join(',')).join(' '), fill }, g)
+  const O = [x, y], R = [x + A[0], y + A[1]], Lf = [x + B[0], y + B[1]], up = p => [p[0], p[1] - h]
+  poly([O, Lf, up(Lf), up(O)], left)
+  poly([O, R, up(R), up(O)], right)
+  poly([up(O), up(R), [R[0] + B[0], R[1] + B[1] - h], up(Lf)], top)
+}
+const ART = [
+  g => { iso(g, -4, 22, 62, 46, 30); iso(g, -16, -4, 12, 12, 46, '#fff', '#8fc0f7', '#1473e6'); iso(g, 14, -20, 12, 12, 38, '#fff', '#8fc0f7', '#1473e6') },
+  g => { iso(g, -2, 26, 70, 52, 36, '#1473e6'); [8, 28, 48].forEach(d => iso(g, -2 + d * .87, 26 - d * .5, 12, 0, 22, '#fff', '#fff', '#074d95')) },
+  g => { iso(g, 0, 24, 50, 46, 38); iso(g, -1, -12, 56, 52, 9, '#3aa4ff', '#1473e6', '#0f5fc2'); iso(g, 17, 14, 15, 0, 22, '#fff', '#fff', '#074d95') },
+  g => {
+    svg('rect', { x: -38, y: -40, width: 76, height: 66, rx: 12, fill: '#fff', stroke: '#8fc0f7', 'stroke-width': 3 }, g)
+    ;[[-22, 18], [-4, 30], [14, 44]].forEach(([x, h]) => svg('rect', { x, y: 14 - h, width: 11, height: h, rx: 3, fill: '#1473e6' }, g))
+    svg('circle', { cx: 36, cy: 22, r: 13, fill: '#074d95' }, g)
+    svg('path', { d: 'm30 22 4 4 8-8', fill: 'none', stroke: '#fff', 'stroke-width': 3 }, g)
+  }]
+const route = $('#route'), trail = $('#trail'), LEN = route.getTotalLength()
+const AT = [0, .34, .68, 1]
+;[[420, 156], [520, 190], [620, 124], [700, 118], [470, 275]].forEach(([cx, cy]) => svg('circle', { cx, cy, r: 7, class: 'wire-dot' }, $('#wires')))
+const spots = AT.map((t, i) => {
+  const at = route.getPointAtLength(t * LEN)
+  const g = svg('g', { class: 'spot', transform: `translate(${at.x} ${at.y})` }, $('#spots'))
+  svg('ellipse', { class: 'plate', cx: 0, cy: 8, rx: 72, ry: 32 }, g)
+  svg('ellipse', { class: 'halo', cx: 0, cy: 8, rx: 84, ry: 39 }, g)
+  ART[i](svg('g', {}, svg('g', { class: 'art' }, g)))
+  svg('text', { y: 68 }, g)
+  g.addEventListener('click', () => jump(i))
+  return g
+})
+const truck = $('#truck')
+svg('circle', { r: 17, fill: '#fff', stroke: '#1473e6', 'stroke-width': 4 }, truck)
+svg('path', { d: 'M-9-5H2V5H-9zM2-1h4l3 3v3H2', fill: '#1473e6' }, truck)
+;[-5, 5].forEach(cx => svg('circle', { cx, cy: 6, r: 2.6, fill: '#074d95' }, truck))
+const items = STOPS.map((_, i) => {
+  const li = document.createElement('li')
+  li.innerHTML = `<button type="button"><i>${i + 1}</i><span></span></button>`
+  li.firstChild.addEventListener('click', () => jump(i))
+  $('#steps').append(li); return li
+})
+const STEP_MS = 3400, MOVE_MS = 1100
+let at = 0, time = 0, from = 0, paused = calm, seenNow = 0
+function renderMap() {
+  const st = STOPS[at], info = $('#info')
+  info.innerHTML = `<small><b>${String(at + 1).padStart(2, '0')} / 04</b> · ${L(...st.name)}</small><strong>${L(...st.title)}</strong><p>${L(...st.text)}</p>`
+  info.style.animation = 'none'; void info.offsetWidth; info.style.animation = ''
+  STOPS.forEach((x, i) => {
+    spots[i].classList.toggle('on', i === at)
+    spots[i].querySelector('text').textContent = L(...x.name)
+    items[i].classList.toggle('on', i === at)
+    items[i].querySelector('span').textContent = L(...x.name)
+  })
+}
+function paint() {
+  const k = Math.min(1, time / MOVE_MS), ease = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
+  const pos = from + (AT[at] - from) * ease
+  const pt = route.getPointAtLength(pos * LEN)
+  truck.setAttribute('transform', `translate(${pt.x} ${pt.y - 4})`)
+  trail.style.strokeDasharray = `${pos * LEN} ${LEN}`
+  trail.style.opacity = pos < .005 ? 0 : 1
+  items.forEach((li, i) => li.style.setProperty('--p', i < at ? 1 : i === at ? Math.min(1, time / STEP_MS) : 0))
+}
+function jump(i) {
+  const k = Math.min(1, time / MOVE_MS)
+  from = from + (AT[at] - from) * k
+  at = i; time = 0
+  if (paused) { from = AT[i]; time = MOVE_MS }
+  renderMap(); paint()
+}
+const pauseBtn = $('#pause')
+const pauseIcon = () => {
+  pauseBtn.innerHTML = paused ? '<svg viewBox="0 0 20 20"><path d="M5 3l12 7-12 7z"/></svg>' : '<svg viewBox="0 0 20 20"><path d="M5 3h3v14H5zM12 3h3v14h-3z"/></svg>'
+  pauseBtn.setAttribute('aria-pressed', paused)
+}
+pauseBtn.addEventListener('click', () => { paused = !paused; pauseIcon() })
+pauseIcon()
+new IntersectionObserver(([e]) => seenNow = e.isIntersecting).observe($('#chart'))
+let prev = 0
+requestAnimationFrame(function run(now) {
+  const dt = Math.min(60, now - (prev || now)); prev = now
+  if (!paused && seenNow && !document.hidden) {
+    time += dt
+    if (time >= STEP_MS) jump((at + 1) % STOPS.length)
+    paint()
+  }
+  requestAnimationFrame(run)
+})
+time = MOVE_MS; paint()
+
+// ---------- Boshqaruv yo'nalishlari ----------
+const wtabs = $$('.wtab'), wpanels = $$('.wpanel')
+wtabs.forEach(tab => tab.addEventListener('click', () => {
+  wtabs.forEach(t => t.setAttribute('aria-selected', t === tab))
+  wpanels.forEach((p, i) => p.hidden = i !== +tab.dataset.i)
+}))
+
+// ---------- Sohalar ----------
+const fields = $$('.field')
+fields.forEach(f => ['pointerenter', 'click', 'focus'].forEach(t =>
+  f.addEventListener(t, () => fields.forEach(x => x.classList.toggle('on', x === f)))))
+
+// ---------- Tarif (asosiy 199 000 + modullar, koddagi narxlar) ----------
+const boxes = $$('.mods input'), plans = $$('.plans button')
+const total = () => boxes.filter(b => b.checked).reduce((s, b) => s + +b.dataset.price, 199000)
+function syncPrice() {
+  const picked = boxes.filter(b => b.checked).map(b => b.value).join(',')
+  plans.forEach(p => p.setAttribute('aria-pressed', p.dataset.plan === picked))
+  $('#price').textContent = money(total())
+}
+plans.forEach(p => p.addEventListener('click', () => {
+  const want = p.dataset.plan.split(',')
+  boxes.forEach(b => b.checked = want.includes(b.value))
+  syncPrice()
+}))
+boxes.forEach(b => b.addEventListener('change', syncPrice))
+const form = $('#form')
+$('#choose').addEventListener('click', () => {
+  const names = boxes.filter(b => b.checked).map(b => b.nextElementSibling.textContent)
+  form.note.value = `${money(total())} so'm / oy` + (names.length ? ': ' + names.join(', ') : '')
+})
+
+// ---------- Demo so'rovi ----------
+const say = (uz, ru) => $('#status').textContent = L(uz, ru)
+form.addEventListener('submit', async e => {
+  e.preventDefault()
+  if (location.protocol === 'file:') return say('Forma faqat saytda ishlaydi, fayldan ochilganda emas.', 'Форма работает только на сайте, не из файла.')
+  const button = form.querySelector('[type=submit]')
+  button.disabled = true; say('Yuborilmoqda...', 'Отправляем...')
+  try {
+    const res = await fetch('/api/demo-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) })
+    if (!res.ok) throw new Error(res.status)
+    form.reset(); say("So'rov yuborildi. Tez orada bog'lanamiz.", 'Заявка отправлена. Скоро свяжемся.')
+  } catch {
+    say("So'rov yuborilmadi. Birozdan keyin qayta urinib ko'ring.", 'Заявка не отправлена. Повторите чуть позже.')
+  }
+  button.disabled = false
+})
+
+// ---------- Telefon menyusi ----------
+const burger = $('#burger'), menu = $('#menu')
+const openMenu = on => { menu.classList.toggle('open', on); burger.setAttribute('aria-expanded', on) }
+burger.addEventListener('click', () => openMenu(!menu.classList.contains('open')))
+menu.addEventListener('click', e => { if (e.target.closest('a')) openMenu(false) })
+addEventListener('keydown', e => { if (e.key === 'Escape') openMenu(false) })
+
+// ---------- Til ----------
+const texts = $$('[data-ru]').map(el => [el, el.textContent, el.dataset.ru])
+const inputs = $$('[data-ru-ph]').map(el => [el, el.placeholder, el.dataset.ruPh])
+function setLang(next) {
+  lang = next; localStorage.setItem('dolphy-lang', next); document.documentElement.lang = next
+  texts.forEach(([el, uz, ru]) => el.textContent = L(uz, ru))
+  inputs.forEach(([el, uz, ru]) => { el.placeholder = L(uz, ru); el.setAttribute('aria-label', L(uz, ru)) })
+  $$('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === next))
+  $('#status').textContent = ''
+  renderMap()
+  $('#pause').setAttribute('aria-label', L('Pauza', 'Пауза'))
+  burger.setAttribute('aria-label', L('Menyu', 'Меню'))
+  $('#chart').setAttribute('aria-label', L("Kirim, ombor, sotuv va foyda yo'li", 'Путь: приход, склад, продажа, прибыль'))
+  form.business.setAttribute('aria-label', L("Biznes yo'nalishi", 'Направление бизнеса'))
+}
+$$('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)))
+setLang(lang)
+
+// ---------- Harakat ----------
+if (!calm) {
+  document.documentElement.classList.add('js')
+  const io = new IntersectionObserver(list => list.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) }
+  }), { threshold: .2 })
+  $$('.up').forEach(el => io.observe(el))
+}
+
+</script>
+</body>
+</html>

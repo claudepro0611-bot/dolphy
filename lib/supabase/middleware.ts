@@ -10,7 +10,7 @@ const SUPER_ADMIN_EMAIL = 'admin@stylepro.local'
 // server-to-server (e.g. by Telegram's webhook infra) with no browser
 // session/cookies, so they can never satisfy the `user` check and would
 // otherwise get redirected to /login on every request.
-const BYPASS_PATHS = ['/api/telegram/webhook', '/api/cron']
+const BYPASS_PATHS = ['/api/telegram/webhook', '/api/cron', '/api/demo-request']
 
 // Role-gated (not permission-gated) prefixes: only all-branch roles
 // (owner/admin) may enter. Deliberately no PermissionKey - branch
@@ -68,6 +68,7 @@ const ROUTE_PERMISSIONS: Record<string, PermissionKey> = {
   '/reports/foyda': 'reports_foyda',
   '/reports/sotuvlar': 'reports_sotuvlar',
   '/reports/sotuvchilar': 'reports_sotuvlar',
+  '/reports/markaz': 'reports_sotuvlar',
   '/reports/qiyosiy': 'reports_sotuvlar',
   '/reports/sotuv-hisoboti': 'reports_sotuvlar',
   '/reports/yetkazuvchilar': 'reports_yetkazuvchilar',
