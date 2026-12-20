@@ -12,6 +12,7 @@ import { toast } from '@/lib/toast'
 import { localYmd } from '@/lib/utils/date'
 import { cn } from '@/lib/utils'
 import { DateInput } from '@/components/ui/date-input'
+import { SettingRow } from '@/components/settings/SettingRow'
 
 const inputCls = 'w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:border-gray-400 dark:focus:border-gray-500 outline-none'
 
@@ -52,19 +53,10 @@ export function PeriodLockCard() {
   const fmt = (d: string) => d.split('-').reverse().join('.')
 
   return (
-    <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm p-6 space-y-4">
-      <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 dark:bg-gray-800">
-          {current ? <Lock className="h-4 w-4 text-gray-700 dark:text-gray-300" /> : <LockOpen className="h-4 w-4 text-gray-400" />}
-        </div>
-        <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{t('settings.periodLock.title')}</h3>
-          <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">{t('settings.periodLock.description')}</p>
-        </div>
-      </div>
-
+    <SettingRow title={t('settings.periodLock.title')} description={t('settings.periodLock.description')}>
       <div className={cn('rounded-lg px-3 py-2 text-[13px]',
         current ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-gray-50 text-gray-600 dark:bg-gray-800 dark:text-gray-400')}>
+        {current ? <Lock className="mr-1.5 inline h-3.5 w-3.5" /> : <LockOpen className="mr-1.5 inline h-3.5 w-3.5" />}
         {!loaded ? '…' : current ? `${t('settings.periodLock.lockedUntil')}: ${fmt(current)}` : t('settings.periodLock.open')}
       </div>
 
@@ -83,6 +75,6 @@ export function PeriodLockCard() {
         </button>
       </div>
       <p className="text-[12px] text-gray-400 dark:text-gray-500">{t('settings.periodLock.hint')}</p>
-    </div>
+    </SettingRow>
   )
 }

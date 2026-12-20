@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { getCompanyId } from '@/lib/supabase/helpers'
 import { saveSettings } from '@/lib/useSettings'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { SettingRow } from '@/components/settings/SettingRow'
 
 const DICT = {
   uz: {
@@ -60,11 +61,7 @@ export function DiscountLimitCard() {
   }
 
   return (
-    <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm p-6 space-y-4">
-      <div>
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{d.title}</h3>
-        <p className="text-[12.5px] text-gray-400 dark:text-gray-500 mt-0.5">{d.desc}</p>
-      </div>
+    <SettingRow title={d.title} description={d.desc}>
       <div className="flex items-center gap-2">
         <input id="max-discount-pct" inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} placeholder={d.placeholder} className={inputCls} />
         <span className="text-sm text-gray-500 dark:text-gray-400">%</span>
@@ -73,6 +70,6 @@ export function DiscountLimitCard() {
           {d.save}
         </button>
       </div>
-    </div>
+    </SettingRow>
   )
 }

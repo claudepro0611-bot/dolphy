@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { saveSettings, useSettings } from '@/lib/useSettings'
 import type { RetailConfig } from '@/lib/retail-profile'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { customSizeType, isCustomSizeType, newCustomSizeId, parseSizeList, type CustomSizeSet } from '@/lib/sizes'
 
 interface EditorProps {
@@ -24,9 +25,11 @@ interface EditorProps {
   disabled?: boolean
   /** Root classes; the default separates the block from the size-type chips above it. */
   className?: string
+  /** The surrounding layout already shows the title and hint. */
+  hideHeader?: boolean
 }
 
-export function CustomSizeSetsEditor({ cfg, update, readOnly = false, disabled = false, className = 'mt-3 border-t border-gray-100 dark:border-gray-800 pt-3' }: EditorProps) {
+export function CustomSizeSetsEditor({ cfg, update, readOnly = false, disabled = false, className = 'mt-3 border-t border-gray-100 dark:border-gray-800 pt-3', hideHeader = false }: EditorProps) {
   const { t } = useLanguage()
   // Set being created (id null) or edited; sizes is the raw text.
   const [setDraft, setSetDraft] = useState<{ id: string | null; name: string; sizes: string } | null>(null)
@@ -65,8 +68,12 @@ export function CustomSizeSetsEditor({ cfg, update, readOnly = false, disabled =
     <div className={cn('space-y-2', className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12.5px] font-medium text-gray-600 dark:text-gray-400">{t('settings.shop.customSetsLabel')}</p>
-          <p className="mt-0.5 text-[12px] text-gray-400 dark:text-gray-500">{t('settings.shop.customSetsHint')}</p>
+          {!hideHeader && (
+            <>
+              <p className="text-[12.5px] font-medium text-gray-600 dark:text-gray-400">{t('settings.shop.customSetsLabel')}</p>
+              <p className="mt-0.5 text-[12px] text-gray-400 dark:text-gray-500">{t('settings.shop.customSetsHint')}</p>
+            </>
+          )}
         </div>
         {!readOnly && !setDraft && (
           <button
@@ -175,8 +182,8 @@ export function CustomSizeSetsCard() {
   }
 
   return (
-    <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm p-6 space-y-4 transition-colors duration-200">
-      <CustomSizeSetsEditor cfg={cfg} update={setCfg} disabled={loading || saving} className="" />
+    <SettingRow title={t('settings.shop.customSetsLabel')} description={t('settings.shop.customSetsHint')}>
+      <CustomSizeSetsEditor cfg={cfg} update={setCfg} disabled={loading || saving} className="" hideHeader />
       <div className="flex justify-end">
         <button
           type="button"
@@ -187,6 +194,6 @@ export function CustomSizeSetsCard() {
           {t('common.save')}
         </button>
       </div>
-    </div>
+    </SettingRow>
   )
 }
