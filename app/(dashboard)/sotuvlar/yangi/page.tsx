@@ -601,6 +601,11 @@ export default function ManualSalePage() {
     const soldTo = customer?.id ?? null
     draft.clear()
     const debtText = res.debtAdded && res.debtAdded > 0 ? ` · ${t('sales.manual.debtAdded')}: ${formatPrice(res.debtAdded)}` : ''
+    if (res.pending) {
+      toast.success(`${t('sidebar.saleSent')}: ${formatPrice(res.total ?? total)}`)
+      router.push('/sotuv-tasdiqlash')
+      return
+    }
     toast.success(t('sales.manual.saved'), {
       description: (
         <span>

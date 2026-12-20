@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  LayoutDashboard, Users, Package,
+  LayoutDashboard, Users, Package, CheckCheck,
   ShoppingBag, BarChart2, Megaphone,
   MessageSquare, Settings, ArrowDownCircle, Trash2, ChevronDown, ShoppingCart,
   Database, Tag, Building2, Briefcase, User, Target, LineChart, Crown, UserCog, Archive,
@@ -184,6 +184,7 @@ export const NAV_ITEMS: NavEntry[] = [
       { href: '/customers', labelKey: 'sidebar.customers', icon: Contact, permKey: 'customers' },
       { href: '/sotuvlar/tezkor', labelKey: 'prodDilbah.quickSale', icon: Zap, permKey: 'arxiv' },
       { href: '/sotuvlar', labelKey: 'sidebar.sales', icon: Receipt, permKey: 'arxiv' },
+      { href: '/sotuv-tasdiqlash', labelKey: 'sidebar.saleApproval', icon: CheckCheck, permKey: 'pos', featureKey: 'sale_approval' },
       { href: '/qaytarishlar', labelKey: 'sidebar.returns', icon: RotateCcw, permKey: 'arxiv' },
       { href: '/tolovlar', labelKey: 'sidebar.payments', icon: CreditCard, permKey: 'arxiv' },
     ],

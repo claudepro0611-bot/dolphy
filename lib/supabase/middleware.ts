@@ -54,6 +54,7 @@ const ROUTE_PERMISSIONS: Record<string, PermissionKey> = {
   '/yetkazuvchi-tolovlar': 'yetkazuvchilar',
   '/arxiv': 'pos',
   '/sotuvlar': 'arxiv',
+  '/sotuv-tasdiqlash': 'pos',
   // Qo'lda sotuv (create_manual_sale): 'arxiv' (parent) and 'pos', like the RPC.
   '/sotuvlar/yangi': 'pos',
   '/qaytarishlar': 'arxiv',

@@ -26,6 +26,7 @@ const DEFAULT_FEATURES: Record<string, boolean> = {
   distribution: false,
   firm_links: false,
   gifts: false,
+  sale_approval: false,
 }
 
 // Last successful load, shared across every mount (Sidebar + each page) so

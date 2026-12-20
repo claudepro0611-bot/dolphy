@@ -105,16 +105,18 @@ export interface ManualSalePayload {
   note: string | null
 }
 
-export interface ManualSaleResult { transactionId: string | null; number: string | null; total: number | null; debtAdded: number | null }
+export interface ManualSaleResult { pending: boolean; transactionId: string | null; number: string | null; total: number | null; debtAdded: number | null }
 
 export function parseManualSaleResult(data: unknown): ManualSaleResult {
-  const empty: ManualSaleResult = { transactionId: null, number: null, total: null, debtAdded: null }
+  const empty: ManualSaleResult = { pending: false, transactionId: null, number: null, total: null, debtAdded: null }
   if (typeof data === 'string') return { ...empty, transactionId: data }
   const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined
   if (!row || typeof row !== 'object') return empty
   const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
   const id = row.transaction_id ?? row.id
   return {
+    // Module "Sotuvni tasdiqlash": only a request was saved.
+    pending: row.pending === true,
     transactionId: typeof id === 'string' ? id : null,
     number: typeof row.number === 'string' ? row.number : null,
     total: num(row.total),

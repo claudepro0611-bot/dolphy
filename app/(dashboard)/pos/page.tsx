@@ -393,6 +393,8 @@ interface ReceiptData {
   parts?: { label: string; amount: number }[]
   /** Sale note (transactions.note). */
   note?: string | null
+  /** Waiting for the owner / admin: not a sale yet. */
+  unapproved?: boolean
 }
 
 function ReceiptModal({ open, onOpenChange, data }: { open: boolean; onOpenChange: (open: boolean) => void; data: ReceiptData | null }) {
@@ -409,6 +411,7 @@ function ReceiptModal({ open, onOpenChange, data }: { open: boolean; onOpenChang
               <p className="text-xl font-bold">{data.companyName}</p>
               <p className="text-xs text-gray-500 mt-1">Sana: {data.date}</p>
               <p className="text-xs text-gray-500">Chek #: {data.receiptNumber}</p>
+              {data.unapproved && <p className="mt-2 border border-gray-900 py-1 text-sm font-bold">{t('sidebar.saleUnapproved')}</p>}
             </div>
 
             <div className="border-t border-dashed border-gray-300 my-3" />
@@ -1937,6 +1940,32 @@ export default function POSPage() {
     closeActiveTabAfterSale()
 
     if (!txRow || !txItems) {
+      // Module "Sotuvni tasdiqlash": the id is a request, not a sale yet.
+      const { data: asked } = await (supabase as unknown as SupabaseClient).from('sale_requests')
+        .select('lines, total, discount, payment_method, created_at').eq('id', transactionId).maybeSingle()
+      if (asked) {
+        toast.success(t('sidebar.saleSent'))
+        const lines = asked.lines as { name: string; size: string | null; color: string | null; unit: string | null; qty: number; price: number }[]
+        setReceiptData({
+          companyName,
+          date: formatDate(localYmd()),
+          receiptNumber: '—',
+          unapproved: true,
+          customer: customer ? customer.fullName : undefined,
+          items: lines.map(l => ({
+            name: l.name, size: [l.color, l.size === '-' ? '' : l.size].filter(Boolean).join(' / '),
+            quantity: `${formatQty(l.qty)} ${unitText(normalizeUnit(l.unit))}`, unitPrice: Number(l.price), lineTotal: lineTotalOf(Number(l.price), l.qty),
+          })),
+          discount: Number(asked.discount) || 0,
+          total: Number(asked.total),
+          paymentType: String(asked.payment_method ?? paymentMethod),
+          received: cashReceived,
+          change: cashReceived !== null ? Math.max(0, cashReceived - Number(asked.total)) : null,
+          note: (activeTab.note ?? '').trim() || null,
+        })
+        setReceiptOpen(true)
+        return
+      }
       // Sale is saved; only the read-back failed.
       toast.success(t('pos.success.title'))
       return

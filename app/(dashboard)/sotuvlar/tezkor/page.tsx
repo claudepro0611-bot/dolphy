@@ -184,8 +184,9 @@ export default function QuickSalePage() {
       return
     }
     const res = parseManualSaleResult(data)
-    toast.success(`${t('prodDilbah.quickSaleSaved')}${res.number ? ` №${res.number}` : ''}: ${formatPrice(total)}`)
-    router.push('/sotuvlar')
+    if (res.pending) toast.success(`${t('sidebar.saleSent')}: ${formatPrice(total)}`)
+    else toast.success(`${t('prodDilbah.quickSaleSaved')}${res.number ? ` №${res.number}` : ''}: ${formatPrice(total)}`)
+    router.push(res.pending ? '/sotuv-tasdiqlash' : '/sotuvlar')
   }
 
   return (
