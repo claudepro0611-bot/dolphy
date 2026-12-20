@@ -4,6 +4,7 @@
 // Preview in the browser, then one import_customers call (migration
 // 20261126000002): duplicates and negative balances are skipped server-side.
 
+import { useBaseCurrency } from '@/lib/currency/base'
 import { useEffect, useRef, useState } from 'react'
 import { Download, FileSpreadsheet, Loader2, Upload } from 'lucide-react'
 import { toast } from '@/lib/toast'
@@ -55,6 +56,7 @@ function parseSheet(rows: unknown[][]): Row[] {
 }
 
 export function CustomerImportDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone?: () => void }) {
+  const usdFirm = useBaseCurrency() === 'USD'
   const { branches, canSeeAllBranches, activeBranchId } = useSession()
   const multiBranch = useIsMultiBranch()
   const writeBranchId = useWriteBranchId()
@@ -190,7 +192,7 @@ export function CustomerImportDialog({ open, onOpenChange, onDone }: { open: boo
                 </table>
               </div>
               <p className="text-[12.5px] text-gray-500">
-                Import qilinadi: <b>{valid.length}</b> ta · boshlang&apos;ich qoldiq jami <b className="tabular-nums">{total.toLocaleString('ru-RU')} so&apos;m</b> (mijozlar qarzi sifatida).
+                Import qilinadi: <b>{valid.length}</b> ta · boshlang&apos;ich qoldiq jami <b className="tabular-nums">{total.toLocaleString('ru-RU')} {usdFirm ? '$' : "so'm"}</b> (mijozlar qarzi sifatida).
                 Nomi yoki telefoni mavjud mijozlar o&apos;tkazib yuboriladi.
               </p>
             </>
@@ -198,7 +200,7 @@ export function CustomerImportDialog({ open, onOpenChange, onDone }: { open: boo
 
           {result && (
             <div className="rounded-lg border border-gray-100 dark:border-gray-800 p-3">
-              <p className="font-medium text-gray-900 dark:text-gray-100">Qo&apos;shildi: {result.created} ta mijoz · qoldiq {Number(result.opening_total).toLocaleString('ru-RU')} so&apos;m</p>
+              <p className="font-medium text-gray-900 dark:text-gray-100">Qo&apos;shildi: {result.created} ta mijoz · qoldiq {Number(result.opening_total).toLocaleString('ru-RU')} {usdFirm ? '$' : "so'm"}</p>
               {result.skipped.length > 0 && (
                 <div className="mt-2 max-h-40 overflow-auto text-[12.5px] text-gray-600 dark:text-gray-400">
                   <p className="mb-1 text-amber-700 dark:text-amber-400">O&apos;tkazib yuborildi: {result.skipped.length} ta</p>

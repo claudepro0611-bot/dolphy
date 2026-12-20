@@ -183,6 +183,8 @@ export function FirmPlanPanel({ company, part, onSaved, onDirtyChange }: FirmPla
     setSaving(true)
     const supabase = createClient()
     let hasError = false
+    // The dollar module refuses a firm that already has amounts (they are not converted).
+    let currencyBlocked = false
 
     // Upsert every non-core feature (not just the ones toggled this
     // session) so every company always has a row per feature — a missing
@@ -203,7 +205,10 @@ export function FirmPlanPanel({ company, part, onSaved, onDirtyChange }: FirmPla
         const { error } = await supabase
           .from('company_features')
           .upsert(allFeatureUpdates, { onConflict: 'company_id,feature_key' })
-        if (error) hasError = true
+        if (error) {
+          hasError = true
+          currencyBlocked = error.message.includes('currency_has_data')
+        }
       }
     }
 
@@ -237,7 +242,9 @@ export function FirmPlanPanel({ company, part, onSaved, onDirtyChange }: FirmPla
     setSaving(false)
 
     if (hasError) {
-      toast.error('Xatolik yuz berdi')
+      toast.error(currencyBlocked
+        ? "Bu firmada narx, savdo yoki qarz bor: valyutani almashtirib bo'lmaydi. Avval summalarni o'girish kerak."
+        : 'Xatolik yuz berdi')
       return
     }
     toast.success("O'zgarishlar saqlandi")
