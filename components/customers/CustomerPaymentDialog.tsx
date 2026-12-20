@@ -1,5 +1,6 @@
 'use client'
 
+import { SomConverter } from '@/components/ui/SomConverter'
 import { NumberInput } from '@/components/ui/NumberInput'
 // Retail "To'lov qabul qilish": a customer pays (part of) their nasiya debt.
 // Customer search with the current debt, amount with "Hammasi" (= the whole
@@ -284,6 +285,7 @@ export function CustomerPaymentDialog({ open, onOpenChange, customerId: fixedCus
               </button>
             </div>
           </label>
+          <div className="-mt-1 empty:hidden"><SomConverter due={debt > 0 ? debt : undefined} actions={[{ onApply: usd => setAmount(String(usd)) }]} /></div>
           {canAdvance && (over || allowAdvance) && (
             <label className="-mt-2 flex items-center gap-2 text-[12px] text-gray-600 dark:text-gray-400 select-none">
               <input type="checkbox" checked={allowAdvance} onChange={e => setAllowAdvance(e.target.checked)} className="h-3.5 w-3.5 rounded border-gray-300" />

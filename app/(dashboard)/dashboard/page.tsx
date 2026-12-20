@@ -1,5 +1,6 @@
 'use client'
 
+import { useBaseCurrency } from '@/lib/currency/base'
 import { useMemo, useState, useEffect } from 'react'
 import Link from 'next/link'
 import {
@@ -370,7 +371,10 @@ function RetailDashboardPage() {
 
   const [config, setConfig] = useDashboardConfig()
   const [topChartView] = useState<'product' | 'category'>('product')
-  const [monthlyGoal] = useLocalStorage<number>('stylepro-monthly-goal', 10000000)
+  const usdFirm = useBaseCurrency() === 'USD'
+  const [somGoal] = useLocalStorage<number>('stylepro-monthly-goal', 10000000)
+  const [usdGoal] = useLocalStorage<number>('stylepro-monthly-goal-usd', 10000)
+  const monthlyGoal = usdFirm ? usdGoal : somGoal
   const [categoryById, setCategoryById] = useState<Map<string, string>>(new Map())
   const [agg, setAgg] = useState<DashAgg>(EMPTY_AGG)
   const [recentSales, setRecentSales] = useState<Transaction[]>([])

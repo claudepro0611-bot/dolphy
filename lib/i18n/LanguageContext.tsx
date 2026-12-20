@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { translations, type Language, type TranslationKey } from './translations'
+import { baseCurrencyText, useBaseCurrency } from '@/lib/currency/base'
 
 interface LanguageContextValue {
   language: Language
@@ -35,8 +36,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     window.localStorage.setItem(STORAGE_KEY, next)
   }
 
+  // Re-renders every label when a dollar firm's currency is learned.
+  useBaseCurrency()
+
   function t(key: TranslationKey): string {
-    return resolve(translations[language], key) ?? key
+    return baseCurrencyText(resolve(translations[language], key) ?? key)
   }
 
   return (

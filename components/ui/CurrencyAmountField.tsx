@@ -6,6 +6,7 @@
 // "1 000 USD × 12 800" is kept in the note of the saved record (fxNote).
 
 import { useCurrency } from '@/lib/currency/CurrencyContext'
+import { getBaseCurrency, toBaseAmount, useBaseCurrency } from '@/lib/currency/base'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { cn } from '@/lib/utils'
 import { NumberInput, groupDigits } from '@/components/ui/NumberInput'
@@ -18,21 +19,23 @@ export interface CurrencyAmount {
   rate: string
 }
 
-export const emptyCurrencyAmount: CurrencyAmount = { currency: 'UZS', amount: '', rate: '' }
+/** A blank amount in the firm's own currency (also usable as a useState initialiser). */
+export const emptyCurrencyAmount = (): CurrencyAmount => ({ currency: getBaseCurrency(), amount: '', rate: '' })
 
-/** The amount in UZS (USD × rate, rounded to whole so'm); 0 when empty / invalid. */
-export function toUzs(v: CurrencyAmount): number {
+/** The amount in the firm's currency (the other one is converted at the rate); 0 when empty / invalid. */
+export function toBase(v: CurrencyAmount): number {
   const amount = Number(v.amount)
   if (!Number.isFinite(amount)) return 0
-  if (v.currency === 'UZS') return amount
+  if (v.currency === getBaseCurrency()) return amount
   const rate = Number(v.rate)
-  return Number.isFinite(rate) && rate > 0 ? Math.round(amount * rate) : 0
+  return Number.isFinite(rate) && rate > 0 ? toBaseAmount(amount, v.currency, rate) : 0
 }
 
-/** "1 000 USD × 12 800" for a USD amount, null for UZS. */
+/** "1 000 USD × 12 800" for an amount given in the other currency, else null. */
 export function fxNote(v: CurrencyAmount): string | null {
-  if (v.currency !== 'USD' || !Number(v.amount)) return null
-  return `${groupDigits(v.amount)} USD × ${groupDigits(v.rate)}`
+  if (v.currency === getBaseCurrency() || !Number(v.amount)) return null
+  const sign = v.currency === 'USD' ? '×' : '÷'
+  return `${groupDigits(v.amount)} ${v.currency} ${sign} ${groupDigits(v.rate)}`
 }
 
 export function CurrencyAmountField({
@@ -49,12 +52,13 @@ export function CurrencyAmountField({
 }) {
   const { t } = useLanguage()
   const { usdRate } = useCurrency()
+  const base = useBaseCurrency()
 
   function setCurrency(currency: AmountCurrency) {
-    onChange({ ...value, currency, rate: currency === 'USD' && !value.rate ? String(usdRate) : value.rate })
+    onChange({ ...value, currency, rate: currency !== base && !value.rate ? String(usdRate) : value.rate })
   }
 
-  const uzs = toUzs(value)
+  const converted = toBase(value)
   const seg = (active: boolean) => cn(
     'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
     active
@@ -81,7 +85,7 @@ export function CurrencyAmountField({
           <button type="button" onClick={() => setCurrency('USD')} className={seg(value.currency === 'USD')}>USD</button>
         </div>
       </div>
-      {value.currency === 'USD' && (
+      {value.currency !== base && (
         <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
           <span className="shrink-0">{t('currencyField.rate')}</span>
           <NumberInput
@@ -90,7 +94,7 @@ export function CurrencyAmountField({
             className={cn(className, 'h-8 w-28 text-right tabular-nums')}
           />
           <span className="ml-auto tabular-nums font-medium text-gray-900 dark:text-gray-100">
-            = {groupDigits(uzs)} UZS
+            = {base === 'USD' ? `$${converted.toFixed(2)}` : `${groupDigits(converted)} UZS`}
           </span>
         </div>
       )}

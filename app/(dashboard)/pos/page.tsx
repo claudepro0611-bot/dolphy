@@ -1,5 +1,7 @@
 'use client'
 
+import { moneyDigits, useBaseCurrency } from '@/lib/currency/base'
+import { SomConverter } from '@/components/ui/SomConverter'
 import { SellerSelect } from '@/components/sales/SellerSelect'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
@@ -36,7 +38,7 @@ import { QtyInput } from '@/components/ui/QtyInput'
 import { formatQty, roundQty } from '@/lib/qty'
 import { isFractionalUnit, normalizeUnit, unitLabel, unitStep, type RetailUnit } from '@/lib/units'
 import { Flag } from '@/components/ui/CountrySelect'
-import { bestPromotion, giftLimitFor, lineTotalOf, priceCart, type PriceInput, type PromoRule } from '@/components/pos/pricing'
+import { bestPromotion, giftLimitFor, lineTotalOf, priceCart, roundTo, type PriceInput, type PromoRule } from '@/components/pos/pricing'
 import { DEFAULT_SCALE_PREFIX, findByScaleCode, parseScaleBarcode, scalePrefixOf, scaleQtyFor } from '@/lib/scaleLabel'
 import { printElement } from '@/components/pos/printReceipt'
 
@@ -517,6 +519,7 @@ function ReceiptModal({ open, onOpenChange, data }: { open: boolean; onOpenChang
 export default function POSPage() {
   const { t, language } = useLanguage()
   const { formatPrice } = useCurrency()
+  const usdFirm = useBaseCurrency() === 'USD'
   const { features } = useFeatures()
   // Shop modules (Sozlamalar -> Do'kon turi): flakon auto-add and brand search.
   const { settings: companySettings } = useSettings()
@@ -1731,7 +1734,7 @@ export default function POSPage() {
   // "%" mode: the cheque discount is that share of the total after promotions,
   // in whole so'm; sell_cart still receives the amount.
   const manualDiscountSum = activeTab.discountMode === 'pct'
-    ? Math.round(priceCart(priceInputs, { ...priceOpts, manualDiscount: 0 }).totalBeforeDiscount * Math.min(100, Math.max(0, Number(rawManualDiscount) || 0)) / 100)
+    ? roundTo(priceCart(priceInputs, { ...priceOpts, manualDiscount: 0 }).totalBeforeDiscount * Math.min(100, Math.max(0, Number(rawManualDiscount) || 0)) / 100, moneyDigits())
     : Number(rawManualDiscount) || 0
   const priced = priceCart(priceInputs, { ...priceOpts, manualDiscount: manualDiscountSum })
 
@@ -2627,7 +2630,7 @@ export default function POSPage() {
                         onClick={() => updateActiveTab(tab => ({ ...tab, discountMode: m, manualDiscount: '' }))}
                         className={cn('h-8 rounded-md px-2.5 text-[12px] font-medium transition-colors',
                           (activeTab.discountMode ?? 'sum') === m ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800')}>
-                        {m === 'pct' ? '%' : 'UZS'}
+                        {m === 'pct' ? '%' : usdFirm ? '$' : 'UZS'}
                       </button>
                     ))}
                   </div>
@@ -2740,6 +2743,11 @@ export default function POSPage() {
                     </div>
                   </div>
                 ))}
+                <SomConverter due={splitRemainder > 0 ? splitRemainder : undefined}
+                  actions={SPLIT_KEYS.filter(k => k === 'cash' || k === 'card').map(k => ({
+                    label: scanMode && k === 'card' ? 'P2P' : t(SPLIT_LABEL[k]),
+                    onApply: (usd: number) => setSplit(k, String(Math.round((splitNum(k) + usd) * 100) / 100)),
+                  }))} />
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-500 dark:text-gray-400">{t('pos.split.remainder')}</span>
                   <span className={cn('font-medium tabular-nums', Math.abs(splitRemainder) >= 0.01 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100')}>
@@ -2801,6 +2809,7 @@ export default function POSPage() {
 
             {paymentMethod === 'Naqd' && (
               <div className="space-y-2">
+                <SomConverter due={total} actions={[{ onApply: usd => updateActiveTab(tab => ({ ...tab, amountReceived: String(usd) })) }]} />
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm text-gray-500 dark:text-gray-400">{t('pos.received')}</span>
                   <NumberInput min={0} value={amountReceived}

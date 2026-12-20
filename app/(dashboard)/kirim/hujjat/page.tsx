@@ -6,6 +6,7 @@
 // stock_in call, so the whole document posts or nothing does. Size-less
 // products only (food profile); sized catalogs keep the size grid on /kirim.
 
+import { toBaseAmount, useBaseCurrency } from '@/lib/currency/base'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
@@ -64,7 +65,9 @@ export default function KirimDocumentPage() {
   const [saving, setSaving] = useState(false)
   // Document currency (Dilbah model): USD purchase prices convert to so'm at the
   // company USD rate of the document date; selling prices stay in so'm.
-  const [currency, setCurrency] = useState<'UZS' | 'USD'>('UZS')
+  const base = useBaseCurrency()
+  const [pickedCurrency, setCurrency] = useState<'UZS' | 'USD' | null>(null)
+  const currency = pickedCurrency ?? base
   const [docRate, setDocRate] = useState<number | null>(null)
   useEffect(() => {
     if (!date) return
@@ -78,13 +81,14 @@ export default function KirimDocumentPage() {
       })
     return () => { cancelled = true }
   }, [date])
-  const isUsd = currency === 'USD'
+  // The document is in the firm's other currency: its prices are converted.
+  const isFx = currency !== base
   const r2 = (v: number) => Math.round(v * 100) / 100
-  /** A so'm list price shown in the document currency. */
-  const inDoc = (uzs: number) => (isUsd && docRate ? r2(uzs / docRate) : uzs)
+  /** A stored (firm-currency) price shown in the document currency. */
+  const inDoc = (v: number) => (isFx && docRate ? r2(base === 'USD' ? v * docRate : v / docRate) : v)
   function changeCurrency(next: 'UZS' | 'USD') {
     if (next === currency) return
-    if (next === 'USD' && !docRate) { toast.error(t('prodDilbah.noUsdRate')); return }
+    if (next !== base && !docRate) { toast.error(t('prodDilbah.noUsdRate')); return }
     setLines(prev => prev.map(l => (l.buy.trim() === '' || !docRate ? l
       : { ...l, buy: String(r2(next === 'USD' ? num(l.buy) / docRate : num(l.buy) * docRate)) })))
     setCurrency(next)
@@ -203,18 +207,18 @@ export default function KirimDocumentPage() {
 
   const computed = lines.map(l => {
     const qty = roundQty(parseQty(l.qty) || 0)
-    const buy = isUsd && docRate ? r2(num(l.buy) * docRate) : num(l.buy)
+    const buy = isFx && docRate ? toBaseAmount(num(l.buy), currency, docRate) : num(l.buy)
     return { ...l, qtyNum: qty, buyNum: buy, sellNum: num(l.sell), total: Math.round(qty * buy * 100) / 100 }
   })
   const filled = computed.filter(c => c.qtyNum > 0)
   const total = filled.reduce((s, c) => s + c.total, 0)
   const bad = filled.filter(c => !(c.buyNum > 0))
-  const canSave = !!warehouseId && filled.length > 0 && bad.length === 0 && !saving && (!isUsd || !!docRate)
+  const canSave = !!warehouseId && filled.length > 0 && bad.length === 0 && !saving && (!isFx || !!docRate)
   const invalidReason = canSave ? undefined : missingReason(t, [
     !warehouseId && t('production.common.warehouse'),
     filled.length === 0 && t('production.receipts.items'),
     bad.length > 0 && t('kirim.pricing.purchasePrice'),
-    isUsd && !docRate && t('prodDilbah.noUsdRate'),
+    isFx && !docRate && t('prodDilbah.noUsdRate'),
   ])
   const totalQty = roundQty(filled.reduce((s, c) => s + c.qtyNum, 0))
 
@@ -238,7 +242,7 @@ export default function KirimDocumentPage() {
         supplier_id: supplierId || null,
         entry_type: 'purchase',
         date,
-        note: [note.trim(), isUsd && docRate ? `USD · 1 $ = ${docRate}` : ''].filter(Boolean).join(' · '),
+        note: [note.trim(), isFx && docRate ? `${currency} · 1 $ = ${docRate}` : ''].filter(Boolean).join(' · '),
       }
     })
     setSaving(true)
@@ -292,9 +296,9 @@ export default function KirimDocumentPage() {
                 </button>
               ))}
             </div>
-            {isUsd && (
+            {isFx && (
               <span className={cn('text-[12px]', docRate ? 'text-gray-500 dark:text-gray-400' : 'text-red-600 dark:text-red-400')}>
-                {docRate ? `1 $ = ${formatPrice(docRate)} · ${t('prodDilbah.usdHint')}` : t('prodDilbah.noUsdRate')}
+                {docRate ? `1 $ = ${docRate.toLocaleString('ru-RU')} so'm${base === 'UZS' ? ` · ${t('prodDilbah.usdHint')}` : ''}` : t('prodDilbah.noUsdRate')}
               </span>
             )}
           </div>
@@ -326,7 +330,7 @@ export default function KirimDocumentPage() {
                   <th className={cn(thCls, 'w-10')}>№</th>
                   <th className={thCls}>{t('production.common.item')}</th>
                   <th className={cn(thRightCls, 'w-36')}>{t('production.common.qty')}</th>
-                  <th className={cn(thRightCls, 'w-40')}>{t('kirim.pricing.purchasePrice')}{isUsd ? ', USD' : ''}</th>
+                  <th className={cn(thRightCls, 'w-40')}>{t('kirim.pricing.purchasePrice')}{isFx ? `, ${currency}` : ''}</th>
                   <th className={cn(thRightCls, 'w-40')}>{t('prodInventory.items.salePrice')}</th>
                   <th className={thRightCls}>{t('production.common.total')}</th>
                   <th className="w-10" />
@@ -356,7 +360,7 @@ export default function KirimDocumentPage() {
                       <td className="px-4 py-2">
                         <NumberInput inputMode="decimal" value={c.buy} onChange={e => setLine(c.productId, { buy: e.target.value })} placeholder="0"
                           className={cn(fieldCls, 'h-8 text-right tabular-nums', c.qtyNum > 0 && !(c.buyNum > 0) && 'border-red-300 dark:border-red-800')} />
-                        {isUsd && c.buyNum > 0 && (
+                        {isFx && c.buyNum > 0 && (
                           <p className="mt-0.5 text-right text-[11px] tabular-nums text-gray-400 dark:text-gray-500">≈ {formatPrice(c.buyNum)}</p>
                         )}
                       </td>

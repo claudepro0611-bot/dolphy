@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { localYmd } from '@/lib/utils/date'
+import { getBaseCurrency, setBaseCurrency, useBaseCurrency } from '@/lib/currency/base'
 
 export type Currency = 'UZS' | 'USD'
 
@@ -25,7 +26,10 @@ const CurrencyContext = createContext<CurrencyContextValue | null>(null)
 const STORAGE_KEY = 'stylepro-currency'
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const [currency, setCurrencyState] = useState<Currency>('UZS')
+  const base = useBaseCurrency()
+  const [chosen, setCurrencyState] = useState<Currency>('UZS')
+  // A dollar firm always shows dollars: its amounts are typed in dollars.
+  const currency: Currency = base === 'USD' ? 'USD' : chosen
   const [usdRate, setUsdRate] = useState(DEFAULT_USD_RATE)
   const [usdRateDate, setUsdRateDate] = useState<string | null>(null)
   // Drops results of an older in-flight read when a newer one was started
@@ -49,7 +53,13 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       const supabase = createClient()
       const { data: { session } } = await supabase.auth.getSession()
       if (session && !force && lastReadRef.current?.userId === session.user.id && Date.now() - lastReadRef.current.at < 10 * 60_000) return
+      if (!session) setBaseCurrency('UZS')
       if (session) {
+        const { data: companyId } = await supabase.rpc('get_company_id')
+        if (companyId) {
+          const { data: company, error: companyError } = await supabase.from('companies').select('currency').eq('id', companyId).maybeSingle()
+          if (!companyError && company && requestId === requestIdRef.current) setBaseCurrency(company.currency === 'USD' ? 'USD' : 'UZS')
+        }
         // RLS scopes exchange_rates to the caller's company.
         const { data, error } = await supabase
           .from('exchange_rates')
@@ -99,7 +109,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   function formatPrice(amount: number): string {
     const n = Number.isFinite(amount) ? amount : 0
     if (currency === 'USD') {
-      const usd = n / usdRate
+      const usd = getBaseCurrency() === 'USD' ? n : n / usdRate
       return (usd < 0 && USD_FMT.format(Math.abs(usd)) !== '0.00' ? '-$' : '$') + USD_FMT.format(Math.abs(usd))
     }
     return (Math.round(n * 100) % 100 !== 0 ? UZS_FRAC_FMT : UZS_FMT).format(n) + ' UZS'
@@ -109,11 +119,12 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   function formatShortPrice(amount: number): string {
     const n = Number.isFinite(amount) ? amount : 0
     if (currency === 'USD') {
-      const usd = n / usdRate
+      const own = getBaseCurrency() === 'USD'
+      const usd = own ? n : n / usdRate
       const abs = Math.abs(usd)
       const body = abs >= 1_000_000 ? SHORT_FMT.format(abs / 1_000_000) + 'M'
         : abs >= 1000 ? SHORT_FMT.format(abs / 1000) + 'K'
-        : USD_SHORT_FMT.format(abs)
+        : (own ? USD_FMT : USD_SHORT_FMT).format(abs)
       return (usd < 0 && body !== '0' ? '-$' : '$') + body
     }
     const abs = Math.abs(n)

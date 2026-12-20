@@ -10,7 +10,7 @@ import { useSession } from '@/lib/session/SessionContext'
 import { useIsMultiBranch, useWriteBranchId } from '@/lib/session/useBranch'
 import { BranchSelect } from '@/components/filiallar/BranchSelect'
 import { branchRpcErrorKey } from '@/components/customers/branchUi'
-import { CurrencyAmountField, emptyCurrencyAmount, fxNote, toUzs, type CurrencyAmount } from '@/components/ui/CurrencyAmountField'
+import { CurrencyAmountField, emptyCurrencyAmount, fxNote, toBase, type CurrencyAmount } from '@/components/ui/CurrencyAmountField'
 import type { Customer } from '@/lib/types'
 import { SearchSelect } from '@/components/ui/SearchSelect'
 import { untypedRpc } from '@/lib/approvals'
@@ -79,7 +79,7 @@ export function AddCustomerDialog({ open, onOpenChange, onCreated, customerId }:
         if (!alive) return
         const amount = Number((op as { amount: number }[] | null)?.[0]?.amount ?? 0)
         setOpeningLoaded(amount)
-        setOpeningDebt({ ...emptyCurrencyAmount, amount: amount ? String(amount) : '' })
+        setOpeningDebt({ ...emptyCurrencyAmount(), amount: amount ? String(amount) : '' })
       } else {
         setOpeningLoaded(null)
         setOpeningDebt(emptyCurrencyAmount)
@@ -116,7 +116,7 @@ export function AddCustomerDialog({ open, onOpenChange, onCreated, customerId }:
     if (error) { toast.error(t(branchRpcErrorKey(error.message) ?? 'common.error')); return }
     if (!await saveVip(customerId)) return
     if (canEditOpening && openingLoaded !== null) {
-      const next = openingDebt.amount ? toUzs(openingDebt) : 0
+      const next = openingDebt.amount ? toBase(openingDebt) : 0
       if (openingDebt.amount && next <= 0) { toast.error(t(openingDebt.currency === 'USD' ? 'currencyField.rateRequired' : 'customers.karta.requiredAmountError')); return }
       if (Math.abs(next - openingLoaded) >= 0.01) {
         const fx = fxNote(openingDebt)
@@ -136,7 +136,7 @@ export function AddCustomerDialog({ open, onOpenChange, onCreated, customerId }:
       toast.error(t('customers.requiredError'))
       return
     }
-    const debtUzs = toUzs(openingDebt)
+    const debtUzs = toBase(openingDebt)
     if (openingDebt.amount && debtUzs <= 0) {
       toast.error(t(openingDebt.currency === 'USD' ? 'currencyField.rateRequired' : 'customers.karta.requiredAmountError'))
       return

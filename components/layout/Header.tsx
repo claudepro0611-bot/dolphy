@@ -1,5 +1,6 @@
 'use client'
 
+import { useBaseCurrency } from '@/lib/currency/base'
 import { useEffect, useRef, useState, Fragment } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -83,6 +84,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const { t, language, setLanguage } = useLanguage()
   const { resolvedTheme, setTheme } = useTheme()
   const { currency, setCurrency, usdRate } = useCurrency()
+  const usdFirm = useBaseCurrency() === 'USD'
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
   const isNight = resolvedTheme !== 'light'
@@ -201,7 +203,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
         {/* Currency switch */}
         <div
-          className="hidden md:flex items-center rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5"
+          className={cn('hidden items-center rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5', !usdFirm && 'md:flex')}
           title={`1 USD = ${new Intl.NumberFormat('ru-RU').format(usdRate)} UZS`}
         >
           {(['UZS', 'USD'] as const).map(c => (
@@ -296,7 +298,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                   </button>
                 )}
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+                  <div className={cn('flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5', usdFirm && 'invisible')}>
                     {(['UZS', 'USD'] as const).map(c => (
                       <button key={c} type="button" onClick={() => setCurrency(c)}
                         className={cn('rounded-md px-2.5 py-1 text-xs font-medium transition-colors', currency === c ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-500 dark:text-gray-400')}>{c}</button>

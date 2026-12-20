@@ -1,6 +1,8 @@
 // Barcode label layout, chosen by the shop in Sozlamalar › Yorliq.
 // Stored in company_settings.settings.label (owner-writable jsonb).
 
+import { getBaseCurrency } from '@/lib/currency/base'
+
 export type LabelCurrency = 'UZS' | "so'm" | 'none'
 export type LabelAlign = 'left' | 'center'
 
@@ -87,6 +89,8 @@ export function resolveLabelSettings(raw: unknown): LabelSettings {
 
 /** "650 000 UZS" — label price is always so'm, independent of the UI currency toggle. */
 export function formatLabelPrice(price: number, currency: LabelCurrency): string {
+  // A dollar firm's labels are in dollars, whatever so'm word is configured.
+  if (getBaseCurrency() === 'USD') return currency === 'none' ? price.toFixed(2) : `$${price.toFixed(2)}`
   const n = Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
   return currency === 'none' ? n : `${n} ${currency}`
 }

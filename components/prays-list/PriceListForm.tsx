@@ -7,6 +7,7 @@
 // Saved through save_price_list_doc + schedule_price_list_product_prices
 // (now = applied at once, a future time = a pending version).
 
+import { getBaseCurrency } from '@/lib/currency/base'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -54,7 +55,7 @@ export function PriceListForm({ listId, copyFrom, schedule }: {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [name, setName] = useState('')
-  const [currency, setCurrency] = useState<PriceListCurrency>('UZS')
+  const [currency, setCurrency] = useState<PriceListCurrency>(getBaseCurrency)
   const [description, setDescription] = useState('')
   const [effMode, setEffMode] = useState<'now' | 'at'>(schedule ? 'at' : 'now')
   const [effAt, setEffAt] = useState('')
@@ -102,7 +103,7 @@ export function PriceListForm({ listId, copyFrom, schedule }: {
   function addProducts(list: Product[]) {
     const add = list.filter(p => !inList.has(p.id))
     if (add.length === 0) { toast.info(t('plDoc.nothingToAdd')); return }
-    setRows(prev => [...prev, ...add.map(p => ({ productId: p.id, price: p.price > 0 && currency === 'UZS' ? String(p.price) : '' }))])
+    setRows(prev => [...prev, ...add.map(p => ({ productId: p.id, price: p.price > 0 && currency === getBaseCurrency() ? String(p.price) : '' }))])
     toast.success(`${t('plDoc.added')}: ${add.length}`)
   }
 
@@ -204,7 +205,7 @@ export function PriceListForm({ listId, copyFrom, schedule }: {
                 </button>
               ))}
             </div>
-            {currency === 'USD' && <p className="mt-1 text-[12px] text-gray-400 dark:text-gray-500">{t('prodDilbah.usdHint')}</p>}
+            {currency === 'USD' && getBaseCurrency() !== 'USD' && <p className="mt-1 text-[12px] text-gray-400 dark:text-gray-500">{t('prodDilbah.usdHint')}</p>}
           </div>
         </div>
 

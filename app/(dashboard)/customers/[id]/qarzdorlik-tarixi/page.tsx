@@ -1,7 +1,7 @@
 'use client'
 
 
-import { CurrencyAmountField, emptyCurrencyAmount, fxNote, toUzs, type CurrencyAmount } from '@/components/ui/CurrencyAmountField'
+import { CurrencyAmountField, emptyCurrencyAmount, fxNote, toBase, type CurrencyAmount } from '@/components/ui/CurrencyAmountField'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -126,7 +126,7 @@ export default function QarzdorlikTarixiPage() {
 
   async function submitGiveNasiya() {
     if (!customer) return
-    const amt = toUzs(give)
+    const amt = toBase(give)
     if (!give.amount.trim() || Number.isNaN(amt) || amt <= 0) {
       toast.error(t(give.currency === 'USD' && give.amount.trim() ? 'currencyField.rateRequired' : 'customers.karta.requiredAmountError'))
       return

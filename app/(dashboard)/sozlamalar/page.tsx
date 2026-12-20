@@ -1,5 +1,6 @@
 'use client'
 
+import { useBaseCurrency } from '@/lib/currency/base'
 import { NumberInput } from '@/components/ui/NumberInput'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -116,7 +117,11 @@ export default function SettingsPage() {
     })
   }, [companyId])
 
-  const [monthlyGoal, setMonthlyGoal] = useLocalStorage<number>('stylepro-monthly-goal', 10000000)
+  const usdFirm = useBaseCurrency() === 'USD'
+  const [somGoal, setSomGoal] = useLocalStorage<number>('stylepro-monthly-goal', 10000000)
+  const [usdGoal, setUsdGoal] = useLocalStorage<number>('stylepro-monthly-goal-usd', 10000)
+  const monthlyGoal = usdFirm ? usdGoal : somGoal
+  const setMonthlyGoal = usdFirm ? setUsdGoal : setSomGoal
   const [goalInput, setGoalInput] = useState(String(monthlyGoal))
   useEffect(() => setGoalInput(String(monthlyGoal)), [monthlyGoal])
 
@@ -274,7 +279,7 @@ export default function SettingsPage() {
           <SettingRow title={t('settings.goals.monthlyGoal')} description={d.goalNote}>
             <div className="flex items-center gap-2">
               <NumberInput value={goalInput} onChange={e => setGoalInput(e.target.value)} placeholder={t('settings.goals.monthlyGoalPlaceholder')} className={cn(inputCls, 'tabular-nums')} />
-              <span className="shrink-0 text-sm text-gray-400 dark:text-gray-500">UZS</span>
+              <span className="shrink-0 text-sm text-gray-400 dark:text-gray-500">{usdFirm ? '$' : 'UZS'}</span>
               <button type="button" onClick={handleSaveGoal} className={cn(saveBtnCls, 'shrink-0')}>{t('common.save')}</button>
             </div>
             <div>
@@ -337,10 +342,14 @@ export default function SettingsPage() {
           </SettingRow>
           <SettingRow title={t('settings.general.currency')} description={t('settings.general.currencyDescription')}>
             <div className="flex flex-wrap items-center gap-3">
-              <div className={pill}>
-                <button type="button" onClick={() => setCurrency('UZS')} className={segCls(currency === 'UZS')}>UZS</button>
-                <button type="button" onClick={() => setCurrency('USD')} className={segCls(currency === 'USD')}>USD</button>
-              </div>
+              {usdFirm ? (
+                <span className="rounded-full bg-gray-100 dark:bg-gray-800 px-2.5 py-1 text-xs font-medium text-gray-700 dark:text-gray-300">USD ($)</span>
+              ) : (
+                <div className={pill}>
+                  <button type="button" onClick={() => setCurrency('UZS')} className={segCls(currency === 'UZS')}>UZS</button>
+                  <button type="button" onClick={() => setCurrency('USD')} className={segCls(currency === 'USD')}>USD</button>
+                </div>
+              )}
               <span className="text-sm tabular-nums text-gray-500 dark:text-gray-400">1 USD = {new Intl.NumberFormat('ru-RU').format(usdRate)} UZS</span>
               <Link href="/valyuta-kurslari" className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 underline-offset-4 hover:underline transition-colors">
                 {t('sidebar.exchangeRates')}

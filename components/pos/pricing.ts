@@ -22,6 +22,7 @@
 //   sum of the other lines' whole-so'm totals.
 // The mobile app (dolphy-mobile) keeps a copy of this file — update both.
 
+import { moneyDigits } from '@/lib/currency/base'
 import type { Promotion } from '@/lib/types'
 
 /** Postgres round(x, n) for positive/negative numerics, robust to float noise. */
@@ -32,9 +33,9 @@ export function roundTo(x: number, digits = 2): number {
 }
 const money = (x: number) => roundTo(x, 5) // qty has 3 decimals, price 2
 
-/** public.retail_line_total(): one line's money in whole so'm. */
+/** public.retail_line_total(): one line's money, whole so'm (cents for a dollar firm). */
 export function lineTotalOf(price: number, qty: number): number {
-  return roundTo(money(price * qty), 0)
+  return roundTo(money(price * qty), moneyDigits())
 }
 
 export interface PromoRule {

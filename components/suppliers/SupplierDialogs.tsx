@@ -6,13 +6,14 @@ import { toast } from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
+import { SomConverter } from '@/components/ui/SomConverter'
 import { localYmd } from '@/lib/utils/date'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { SearchSelect } from '@/components/ui/SearchSelect'
-import { CurrencyAmountField, emptyCurrencyAmount, fxNote, toUzs, type CurrencyAmount } from '@/components/ui/CurrencyAmountField'
+import { CurrencyAmountField, emptyCurrencyAmount, fxNote, toBase, type CurrencyAmount } from '@/components/ui/CurrencyAmountField'
 import {
   SUPPLIER_PAYMENT_METHODS, fetchSupplierGroups, supplierErrorKey, type Supplier, type SupplierGroup, type SupplierPaymentMethod,
 } from '@/lib/suppliers'
@@ -141,7 +142,7 @@ export function SupplierFormDialog({
           isActive: supplier.isActive,
         }
       : { ...emptyForm, name: initialName ?? '' })
-    setOpening({ ...emptyCurrencyAmount, amount: supplier?.openingBalance ? String(supplier.openingBalance) : '' })
+    setOpening({ ...emptyCurrencyAmount(), amount: supplier?.openingBalance ? String(supplier.openingBalance) : '' })
   }, [open, supplier, initialName])
 
   const set = (k: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -156,7 +157,7 @@ export function SupplierFormDialog({
     const note = fxLine && !form.note.includes(fxLine) ? [form.note.trim(), fxLine].filter(Boolean).join('\n') : form.note
     const payload = {
       name: form.name.trim(), phone: form.phone, company_name: form.companyName, inn: form.inn,
-      address: form.address, note, opening_balance: String(toUzs(opening)), is_active: form.isActive,
+      address: form.address, note, opening_balance: String(toBase(opening)), is_active: form.isActive,
       price_list_id: priceListId || null,
       ...(groups !== null ? { group_id: groupId || null, vat_payer: vatPayer } : {}),
     }
@@ -383,6 +384,7 @@ export function SupplierPaymentDialog({
                 {t('suppliersPage.payAll')} ({formatPrice(balance)})
               </button>
             )}
+            <div className="mt-2 empty:hidden"><SomConverter actions={[{ onApply: usd => setAmount(String(usd)) }]} /></div>
             {overpay && (
               <div
                 role="alert"

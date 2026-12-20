@@ -8,6 +8,7 @@
 // sales, write-offs and transfers all see "qaymoq · 45%" as its own batch.
 // No expiry date. One stock_in call for the whole document.
 
+import { getBaseCurrency } from '@/lib/currency/base'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -32,7 +33,7 @@ let seq = 0
 const newKey = () => `j${Date.now().toString(36)}${(seq++).toString(36)}`
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
 const num = (v: string) => { const s = v.replace(/[\s ]/g, '').replace(',', '.').replace('%', ''); return s === '' ? NaN : Number(s) }
-const money = (v: number) => Math.round(v).toLocaleString('ru-RU')
+const money = (v: number) => (getBaseCurrency() === 'USD' ? Math.round(v * 100) / 100 : Math.round(v)).toLocaleString('ru-RU')
 const cell = 'h-8 w-full rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 text-[13px] text-gray-900 dark:text-gray-100 outline-none focus:border-gray-400 dark:focus:border-gray-500'
 
 export default function FatKirimPage() {
@@ -294,7 +295,7 @@ export default function FatKirimPage() {
             {batches.map(b => (
               <div key={`${b.name}|${b.fat}`} className="rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 px-3 py-2 text-[12.5px]">
                 <p className="font-medium text-gray-900 dark:text-gray-100">{b.name} · {fatBatchSize(b.fat)}</p>
-                <p className="tabular-nums text-gray-500 dark:text-gray-400">{b.kg.toLocaleString('ru-RU')} kg · {money(b.sum)} so&apos;m</p>
+                <p className="tabular-nums text-gray-500 dark:text-gray-400">{b.kg.toLocaleString('ru-RU')} kg · {money(b.sum)} {getBaseCurrency() === 'USD' ? '$' : "so'm"}</p>
               </div>
             ))}
           </div>
@@ -305,7 +306,7 @@ export default function FatKirimPage() {
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {t('bulkKirim.rows')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{filled.length}</b>
           {' · '}{t('fatKirim.kg')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{totalKg.toLocaleString('ru-RU')}</b>
-          {' · '}{t('bulkKirim.sum')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{money(totalSum)} so&apos;m</b>
+          {' · '}{t('bulkKirim.sum')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{money(totalSum)} {getBaseCurrency() === 'USD' ? '$' : "so'm"}</b>
           {bad.length > 0 && <span className="ml-2 text-red-600">{t('bulkKirim.err.rows')}: {bad.length}</span>}
         </p>
         <button type="button" onClick={() => { void save() }} disabled={saving || filled.length === 0}

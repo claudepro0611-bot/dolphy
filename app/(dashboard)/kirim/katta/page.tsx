@@ -12,6 +12,7 @@
 // Excel: same columns as before; rows of the same product (and supplier) are
 // grouped under one product as options, each keeping its own prices.
 
+import { getBaseCurrency } from '@/lib/currency/base'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -66,7 +67,7 @@ let seq = 0
 const newKey = () => `k${Date.now().toString(36)}${(seq++).toString(36)}`
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
 const num = (v: string) => { const s = v.replace(/[\s  ]/g, '').replace(',', '.'); return s === '' ? NaN : Number(s) }
-const money = (n: number) => Math.round(n).toLocaleString('ru-RU')
+const money = (n: number) => (getBaseCurrency() === 'USD' ? Math.round(n * 100) / 100 : Math.round(n)).toLocaleString('ru-RU')
 const cell = 'h-8 w-full rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 text-[13px] text-gray-900 dark:text-gray-100 outline-none focus:border-gray-400 dark:focus:border-gray-500'
 const badCell = 'border-red-400 dark:border-red-500/70 bg-red-50/60 dark:bg-red-500/10'
 const checkbox = 'h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 dark:border-gray-600 accent-slate-900 dark:accent-gray-200'
@@ -598,7 +599,7 @@ export default function BulkKirimPage() {
                 <div className="flex h-9 items-center gap-2 text-[12.5px] text-gray-500 dark:text-gray-400 tabular-nums">
                   {c.live.length > 0 && (
                     <span className="whitespace-nowrap">
-                      {`${t('bulkKirim.optionsN').replace('{n}', String(c.live.length))} · ${c.qty.toLocaleString('ru-RU')} ${t('bulkKirim.pcs')} · ${money(c.sum)} so'm`}
+                      {`${t('bulkKirim.optionsN').replace('{n}', String(c.live.length))} · ${c.qty.toLocaleString('ru-RU')} ${t('bulkKirim.pcs')} · ${money(c.sum)} ${getBaseCurrency() === 'USD' ? '$' : "so'm"}`}
                     </span>
                   )}
                 </div>
@@ -745,7 +746,7 @@ export default function BulkKirimPage() {
           {t('bulkKirim.products')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{used.length}</b>
           {' · '}{t('bulkKirim.options')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{totalOptions}</b>
           {' · '}{t('bulkKirim.col.qty')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{totalQty.toLocaleString('ru-RU')}{totalUnit ? ` ${totalUnit}` : ''}</b>
-          {' · '}{t('bulkKirim.sum')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{money(totalSum)} so&apos;m</b>
+          {' · '}{t('bulkKirim.sum')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{money(totalSum)} {getBaseCurrency() === 'USD' ? '$' : "so'm"}</b>
           {showErrors && problems.length > 0 && <span className="ml-2 text-red-600">{t('bulkKirim.err.rows')}: {problems.length}</span>}
         </p>
         <button type="button" onClick={() => { void save() }} disabled={saving || used.length === 0}

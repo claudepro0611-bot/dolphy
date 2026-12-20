@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/client'
+import { getBaseCurrency, toBaseAmount } from '@/lib/currency/base'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 
 type Supabase = ReturnType<typeof createClient>
@@ -110,13 +111,14 @@ export async function fetchListProductPricesUzs(supabase: Supabase, priceListId:
   const { data: list } = await supabase.from('price_lists').select('currency').eq('id', priceListId).maybeSingle()
   const prices = await fetchListProductPrices(supabase, priceListId)
   const currency = ((list as { currency?: string | null } | null)?.currency ?? 'UZS').toUpperCase()
-  if (currency === 'UZS') return prices
-  let q = supabase.from('exchange_rates').select('rate').eq('currency', currency)
+  const own = getBaseCurrency()
+  if (currency === own) return prices
+  let q = supabase.from('exchange_rates').select('rate').eq('currency', 'USD')
   if (onDate) q = q.lte('rate_date', onDate)
   const { data: rateRow } = await q.order('rate_date', { ascending: false }).limit(1).maybeSingle()
   const rate = Number((rateRow as { rate?: number } | null)?.rate)
   if (!(Number.isFinite(rate) && rate > 0)) return null
-  return new Map([...prices].map(([k, v]) => [k, Math.round(v * rate * 100) / 100]))
+  return new Map([...prices].map(([k, v]) => [k, toBaseAmount(v, currency === 'USD' ? 'USD' : 'UZS', rate)]))
 }
 
 /** Purchase value of a kirim entry — same rule as the kirim report. */
