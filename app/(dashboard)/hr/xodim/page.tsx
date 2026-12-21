@@ -20,6 +20,9 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import type { Employee, PositionHistoryEntry, RewardPenaltyEntry } from '@/lib/types'
 import { DateInput } from '@/components/ui/date-input'
+import { SalaryTab } from '@/components/hr/SalaryTab'
+import { untypedRpc } from '@/lib/approvals'
+import { useSession } from '@/lib/session/SessionContext'
 
 const emptyForm = {
   firstName: '', lastName: '', phone: '', birthDate: '',
@@ -141,8 +144,15 @@ const segBtnCls = (active: boolean) => cn(
     : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100',
 )
 
+const EDIT_DICT = {
+  uz: { title: 'Xodimni tahrirlash', saved: "Xodim ma'lumotlari saqlandi", edit: 'Tahrirlash', salaryTab: 'Oylik to\'lovi' },
+  ru: { title: 'Редактирование сотрудника', saved: 'Данные сотрудника сохранены', edit: 'Редактировать', salaryTab: 'Выплата зарплаты' },
+  en: { title: 'Edit employee', saved: 'Employee saved', edit: 'Edit', salaryTab: 'Salary payment' },
+} as const
+
 export default function XodimPage() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const tEdit = EDIT_DICT[language as keyof typeof EDIT_DICT] ?? EDIT_DICT.uz
   const { formatPrice } = useCurrency()
   const [employees, setEmployees] = useState<EmployeeItem[]>([])
   const [positions, setPositions] = useState<PositionOption[]>([])
@@ -155,6 +165,8 @@ export default function XodimPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   // The create form is a full-page view (like the Dilbah HR module), not a modal.
   const [isCreating, setIsCreating] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const isOwner = useSession().profile?.role === 'owner'
   const [form, setForm] = useState(emptyForm)
   const [search, setSearch] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('all')
@@ -268,11 +280,23 @@ export default function XodimPage() {
 
   function openAdd() {
     setForm(emptyForm)
+    setEditingId(null)
+    setIsCreating(true)
+  }
+
+  function openEdit(e: Employee) {
+    setForm({
+      firstName: e.firstName, lastName: e.lastName, phone: e.phone, birthDate: e.birthDate,
+      positionId: e.positionId, positionName: e.positionName, departmentId: e.departmentId, departmentName: e.departmentName,
+      salary: isOwner ? String(e.salary) : '', startDate: e.startDate, address: e.address, status: e.status,
+    })
+    setEditingId(e.id)
+    setIsDetailOpen(false)
     setIsCreating(true)
   }
 
   async function addEmployee() {
-    if (!form.firstName.trim() || !form.lastName.trim() || !form.phone.trim() || !form.positionId || !form.salary) {
+    if (!form.firstName.trim() || !form.lastName.trim() || !form.phone.trim() || !form.positionId || (!editingId && !form.salary)) {
       toast.error(t('hr.xodim.toasts.requiredError'))
       return
     }
@@ -281,8 +305,7 @@ export default function XodimPage() {
     const companyId = await getCompanyId(supabase)
     if (!companyId) { setSaving(false); toast.error(t('common.error')); return }
     const startDate = form.startDate || localYmd()
-    const { error: empError } = await supabase.rpc('create_employee', {
-      p_data: {
+    const data = {
         first_name: form.firstName,
         last_name: form.lastName,
         phone: form.phone,
@@ -292,11 +315,14 @@ export default function XodimPage() {
         position_name: form.positionName,
         department_id: form.departmentId || null,
         department_name: form.departmentName,
-        salary: Number(form.salary),
+        // Only the owner sees (and can change) the salary; for others it is left as it is.
+        ...(editingId && !isOwner ? {} : { salary: Number(form.salary) }),
         start_date: startDate,
         status: form.status,
-      },
-    })
+    }
+    const { error: empError } = editingId
+      ? await untypedRpc(supabase, 'update_employee', { p_id: editingId, p_data: data })
+      : await supabase.rpc('create_employee', { p_data: data })
 
     if (empError) {
       setSaving(false)
@@ -306,7 +332,8 @@ export default function XodimPage() {
 
     setSaving(false)
     setIsCreating(false)
-    toast.success(t('hr.xodim.toasts.addSuccess'))
+    setEditingId(null)
+    toast.success(editingId ? tEdit.saved : t('hr.xodim.toasts.addSuccess'))
     fetchData()
   }
 
@@ -376,14 +403,14 @@ export default function XodimPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setIsCreating(false)}
+              onClick={() => { setIsCreating(false); setEditingId(null) }}
               aria-label={t('common.back')}
               title={t('common.back')}
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{t('hr.list.newEmployee')}</h1>
+            <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{editingId ? tEdit.title : t('hr.list.newEmployee')}</h1>
           </div>
 
           <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm p-6 space-y-6">
@@ -454,13 +481,13 @@ export default function XodimPage() {
                 </div>
                 <div>
                   <label className={labelCls}>{t('hr.xodim.modal.salary')}</label>
-                  <NumberInput value={form.salary} onChange={e => setForm(f => ({ ...f, salary: e.target.value }))} className={inputCls} placeholder="3000000" />
+                  <NumberInput value={form.salary} onChange={e => setForm(f => ({ ...f, salary: e.target.value }))} className={inputCls} placeholder="3000000" disabled={!!editingId && !isOwner} />
                 </div>
               </div>
             </section>
 
             <div className="flex justify-end gap-2 border-t border-gray-100 dark:border-gray-800 pt-5">
-              <Button variant="outline" onClick={() => setIsCreating(false)}>{t('common.cancel')}</Button>
+              <Button variant="outline" onClick={() => { setIsCreating(false); setEditingId(null) }}>{t('common.cancel')}</Button>
               <Button onClick={addEmployee} disabled={saving} loading={saving}>{t('common.save')}</Button>
             </div>
           </div>
@@ -479,7 +506,12 @@ export default function XodimPage() {
             emptyText={t('hr.xodim.notFound')}
             onRowClick={e => { void openDetail(e) }}
             resetKey={`${search}|${departmentFilter}|${positionFilter}|${statusFilter}`}
-            actions={e => <RowActionButton kind="view" label={t('dataTable.view')} onClick={() => { void openDetail(e) }} />}
+            actions={e => (
+              <>
+                <RowActionButton kind="view" label={t('dataTable.view')} onClick={() => { void openDetail(e) }} />
+                <RowActionButton kind="edit" label={t('dataTable.edit')} onClick={() => openEdit(e)} />
+              </>
+            )}
             toolbarLeft={
               <button type="button" onClick={openAdd} className={toolbarPrimaryCls}>
                 <UserPlus className="h-4 w-4" /> {t('hr.xodim.addNew')}
@@ -494,7 +526,7 @@ export default function XodimPage() {
 
       {/* Employee Detail Modal */}
       <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-xl">
           {selected && (
             <>
               <DialogHeader>
@@ -516,6 +548,7 @@ export default function XodimPage() {
                   <TabsTrigger value="info">{t('hr.xodim.detail.tabs.info')}</TabsTrigger>
                   <TabsTrigger value="rewards">{t('hr.xodim.detail.tabs.rewards')}</TabsTrigger>
                   <TabsTrigger value="history">{t('hr.xodim.detail.tabs.history')}</TabsTrigger>
+                  {isOwner && <TabsTrigger value="salary">{tEdit.salaryTab}</TabsTrigger>}
                 </TabsList>
 
                 <TabsContent value="info" className="mt-4 space-y-0">
@@ -597,9 +630,17 @@ export default function XodimPage() {
                     </div>
                   )}
                 </TabsContent>
+                {isOwner && (
+                  <TabsContent value="salary" className="mt-4">
+                    <SalaryTab key={selected.id} employeeId={selected.id} salary={selected.salary}
+                      adjustments={employeeRewardsPenalties.map(rp => ({ date: rp.date, amount: rp.amount, type: rp.type }))} />
+                  </TabsContent>
+                )}
               </Tabs>
 
-              <DialogFooter showCloseButton />
+              <DialogFooter showCloseButton>
+                <Button variant="outline" onClick={() => openEdit(selected)}>{tEdit.edit}</Button>
+              </DialogFooter>
             </>
           )}
         </DialogContent>
