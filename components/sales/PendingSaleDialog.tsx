@@ -31,12 +31,13 @@ export interface SaleRequest {
 
 interface EditLine { key: string; sizeId: string; name: string; sub: string; unit: string; qty: string; price: string; gift: boolean; discountPct: number }
 type PayType = 'cash' | 'card' | 'debt' | 'mixed'
-interface Found { sizeId: string; name: string; sub: string; unit: string; price: number; stock: number }
+interface Variant { id: string; label: string; stock: number }
+interface Found { productId: string; sizeId: string; name: string; sub: string; unit: string; price: number; stock: number }
 
 const DICT = {
-  uz: { title: 'Sotuvni tasdiqlash', seller: 'Sotuvchi', customer: 'Mijoz', walkIn: 'Mehmon', qty: 'Miqdor', price: 'Narx', add: "Mahsulot qo'shish: nomini yozing", discount: 'Chegirma', total: 'Jami', payment: "To'lov turi", cash: 'Naqd', card: 'Karta', debt: 'Nasiya', mixed: 'Aralash', rest: 'Qoldi', save: 'Saqlash', reject: 'Rad etish', reason: 'Rad etish sababi', confirmReject: 'Rad etishni tasdiqlash', cancel: 'Bekor qilish', done: 'Sotuv saqlandi', rejectedDone: 'Sotuv rad etildi', gift: "Sovg'a", remove: "O'chirish", empty: 'Mahsulot qolmadi', bad: "Miqdor va narxni to'g'ri kiriting", needCustomer: 'Nasiya uchun mijoz tanlang', split: "To'lov summasi jamiga teng emas" },
-  ru: { title: 'Подтверждение продажи', seller: 'Продавец', customer: 'Клиент', walkIn: 'Гость', qty: 'Кол-во', price: 'Цена', add: 'Добавить товар: введите название', discount: 'Скидка', total: 'Итого', payment: 'Тип оплаты', cash: 'Наличные', card: 'Карта', debt: 'В долг', mixed: 'Смешанная', rest: 'Остаток', save: 'Сохранить', reject: 'Отклонить', reason: 'Причина отклонения', confirmReject: 'Подтвердить отклонение', cancel: 'Отмена', done: 'Продажа сохранена', rejectedDone: 'Продажа отклонена', gift: 'Подарок', remove: 'Удалить', empty: 'Нет товаров', bad: 'Укажите количество и цену', needCustomer: 'Выберите клиента для долга', split: 'Сумма оплаты не равна итогу' },
-  en: { title: 'Sale approval', seller: 'Seller', customer: 'Customer', walkIn: 'Walk-in', qty: 'Qty', price: 'Price', add: 'Add a product: type its name', discount: 'Discount', total: 'Total', payment: 'Payment', cash: 'Cash', card: 'Card', debt: 'Credit', mixed: 'Mixed', rest: 'Left', save: 'Save', reject: 'Reject', reason: 'Reason', confirmReject: 'Confirm rejection', cancel: 'Cancel', done: 'Sale saved', rejectedDone: 'Sale rejected', gift: 'Gift', remove: 'Remove', empty: 'No products', bad: 'Enter a valid quantity and price', needCustomer: 'Choose a customer for credit', split: 'Payments do not add up to the total' },
+  uz: { variant: 'O\'lcham / rang', title: 'Sotuvni tasdiqlash', seller: 'Sotuvchi', customer: 'Mijoz', walkIn: 'Mehmon', qty: 'Miqdor', price: 'Narx', add: "Mahsulot qo'shish: nomini yozing", discount: 'Chegirma', total: 'Jami', payment: "To'lov turi", cash: 'Naqd', card: 'Karta', debt: 'Nasiya', mixed: 'Aralash', rest: 'Qoldi', save: 'Saqlash', reject: 'Rad etish', reason: 'Rad etish sababi', confirmReject: 'Rad etishni tasdiqlash', cancel: 'Bekor qilish', done: 'Sotuv saqlandi', rejectedDone: 'Sotuv rad etildi', gift: "Sovg'a", remove: "O'chirish", empty: 'Mahsulot qolmadi', bad: "Miqdor va narxni to'g'ri kiriting", needCustomer: 'Nasiya uchun mijoz tanlang', split: "To'lov summasi jamiga teng emas" },
+  ru: { variant: 'Размер / цвет', title: 'Подтверждение продажи', seller: 'Продавец', customer: 'Клиент', walkIn: 'Гость', qty: 'Кол-во', price: 'Цена', add: 'Добавить товар: введите название', discount: 'Скидка', total: 'Итого', payment: 'Тип оплаты', cash: 'Наличные', card: 'Карта', debt: 'В долг', mixed: 'Смешанная', rest: 'Остаток', save: 'Сохранить', reject: 'Отклонить', reason: 'Причина отклонения', confirmReject: 'Подтвердить отклонение', cancel: 'Отмена', done: 'Продажа сохранена', rejectedDone: 'Продажа отклонена', gift: 'Подарок', remove: 'Удалить', empty: 'Нет товаров', bad: 'Укажите количество и цену', needCustomer: 'Выберите клиента для долга', split: 'Сумма оплаты не равна итогу' },
+  en: { variant: 'Size / colour', title: 'Sale approval', seller: 'Seller', customer: 'Customer', walkIn: 'Walk-in', qty: 'Qty', price: 'Price', add: 'Add a product: type its name', discount: 'Discount', total: 'Total', payment: 'Payment', cash: 'Cash', card: 'Card', debt: 'Credit', mixed: 'Mixed', rest: 'Left', save: 'Save', reject: 'Reject', reason: 'Reason', confirmReject: 'Confirm rejection', cancel: 'Cancel', done: 'Sale saved', rejectedDone: 'Sale rejected', gift: 'Gift', remove: 'Remove', empty: 'No products', bad: 'Enter a valid quantity and price', needCustomer: 'Choose a customer for credit', split: 'Payments do not add up to the total' },
 }
 
 const num = (s: string) => Number(s) || 0
@@ -85,6 +86,9 @@ function Editor({ request: r, onClose, onDone }: { request: SaleRequest; onClose
   const [type, setType] = useState<PayType>(() => startType(r.payment_method))
   const [split, setSplit] = useState({ cash: '', card: '', debt: '' })
   const [query, setQuery] = useState('')
+  // Product of every line (by line key) and the variants (colour / size) of each product in this branch.
+  const [prodOf, setProdOf] = useState<Record<string, string>>({})
+  const [variants, setVariants] = useState<Record<string, Variant[]>>({})
   const [found, setFound] = useState<Found[]>([])
   const [reason, setReason] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -99,6 +103,34 @@ function Editor({ request: r, onClose, onDone }: { request: SaleRequest; onClose
     })()
     return () => { alive = false }
   }, [])
+
+  // Variants of the products on the sale, so the approver can switch colour / size.
+  const sizeKey = lines.map(l => `${l.key}:${l.sizeId}`).join('|')
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const ids = [...new Set(lines.map(l => l.sizeId).filter(Boolean))]
+      if (ids.length === 0) return
+      const supabase = createClient() as unknown as SupabaseClient
+      const { data: cur } = await supabase.from('product_sizes').select('id, product_id').in('id', ids)
+      const pid = new Map(((cur ?? []) as { id: string; product_id: string }[]).map(x => [x.id, x.product_id]))
+      const map: Record<string, string> = {}
+      for (const l of lines) { const p = pid.get(l.sizeId); if (p) map[l.key] = p }
+      const products = [...new Set(Object.values(map))]
+      let q = supabase.from('product_sizes').select('id, product_id, size, color, stock').in('product_id', products).limit(500)
+      if (r.branch_id) q = q.eq('branch_id', r.branch_id)
+      const { data } = await q
+      if (!alive) return
+      const by: Record<string, Variant[]> = {}
+      for (const v of (data ?? []) as { id: string; product_id: string; size: string; color: string | null; stock: number }[]) {
+        (by[v.product_id] ??= []).push({ id: v.id, label: [v.color, v.size === '-' ? '' : v.size].filter(Boolean).join(' · ') || '-', stock: Number(v.stock) })
+      }
+      setProdOf(map)
+      setVariants(by)
+    })()
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sizeKey, r.branch_id])
 
   // Product search for adding a line: by name, variants that are in stock.
   useEffect(() => {
@@ -118,7 +150,7 @@ function Editor({ request: r, onClose, onDone }: { request: SaleRequest; onClose
         if (!alive) return
         setFound(((data ?? []) as { id: string; product_id: string; size: string; color: string | null; stock: number; selling_price: number | null }[]).map(s => {
           const p = list.find(x => x.id === s.product_id)!
-          return { sizeId: s.id, name: p.name, sub: [s.color, s.size === '-' ? '' : s.size].filter(Boolean).join(' · '), unit: p.unit ?? '', price: Number(s.selling_price) || Number(p.price) || 0, stock: Number(s.stock) }
+          return { productId: p.id, sizeId: s.id, name: p.name, sub: [s.color, s.size === '-' ? '' : s.size].filter(Boolean).join(' · '), unit: p.unit ?? '', price: Number(s.selling_price) || Number(p.price) || 0, stock: Number(s.stock) }
         }))
       })()
     }, 300)
@@ -177,7 +209,13 @@ function Editor({ request: r, onClose, onDone }: { request: SaleRequest; onClose
             <div key={l.key} className="flex items-center gap-2 py-2">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm text-gray-900 dark:text-gray-100">{l.name}{l.gift ? ` (${tx.gift})` : ''}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{[l.sub, l.unit].filter(Boolean).join(' · ')}</p>
+                {canDecide && (variants[prodOf[l.key]] ?? []).length > 1 ? (
+                  <select aria-label={tx.variant} value={l.sizeId}
+                    onChange={e => { const v = (variants[prodOf[l.key]] ?? []).find(x => x.id === e.target.value); if (v) patch(l.key, { sizeId: v.id, sub: v.label === '-' ? '' : v.label }) }}
+                    className="mt-1 max-w-full rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 focus:border-gray-400 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:focus:border-gray-500">
+                    {(variants[prodOf[l.key]] ?? []).map(v => <option key={v.id} value={v.id}>{v.label} ({v.stock}{l.unit ? ` ${l.unit}` : ''})</option>)}
+                  </select>
+                ) : <p className="text-xs text-gray-500 dark:text-gray-400">{[l.sub, l.unit].filter(Boolean).join(' · ')}</p>}
               </div>
               {canDecide ? (
                 <>
