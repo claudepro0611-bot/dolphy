@@ -382,7 +382,7 @@ export default function SalesReportPage() {
     <div className="space-y-6">
       <ReportHeader title={t('salesReport.title')} subtitle={t('salesReport.subtitle')} range={range} onRangeChange={setRange} onExport={exportCsv} exportLabel={t('reportsKit.export')} showBranch>
         <div className="ml-auto inline-flex flex-wrap rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
-          {(['product', 'category', 'customer', 'supplier', 'cashier', 'payment'] as const).map(d => (
+          {(['product', 'category', 'cashier', 'payment'] as const).map(d => (
             <button key={d} onClick={() => { setDim(d); setSelected(null) }} className={segBtnCls(dim === d)}>{dimLabel[d]}</button>
           ))}
         </div>
