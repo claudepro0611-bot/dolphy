@@ -20,7 +20,6 @@ import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import type { Employee, PositionHistoryEntry, RewardPenaltyEntry } from '@/lib/types'
 import { DateInput } from '@/components/ui/date-input'
-import { SalaryTab } from '@/components/hr/SalaryTab'
 import { untypedRpc } from '@/lib/approvals'
 import { useSession } from '@/lib/session/SessionContext'
 
@@ -145,9 +144,9 @@ const segBtnCls = (active: boolean) => cn(
 )
 
 const EDIT_DICT = {
-  uz: { title: 'Xodimni tahrirlash', saved: "Xodim ma'lumotlari saqlandi", edit: 'Tahrirlash', salaryTab: 'Oylik to\'lovi' },
-  ru: { title: 'Редактирование сотрудника', saved: 'Данные сотрудника сохранены', edit: 'Редактировать', salaryTab: 'Выплата зарплаты' },
-  en: { title: 'Edit employee', saved: 'Employee saved', edit: 'Edit', salaryTab: 'Salary payment' },
+  uz: { title: 'Xodimni tahrirlash', saved: "Xodim ma'lumotlari saqlandi", edit: 'Tahrirlash' },
+  ru: { title: 'Редактирование сотрудника', saved: 'Данные сотрудника сохранены', edit: 'Редактировать' },
+  en: { title: 'Edit employee', saved: 'Employee saved', edit: 'Edit' },
 } as const
 
 export default function XodimPage() {
@@ -548,7 +547,6 @@ export default function XodimPage() {
                   <TabsTrigger value="info">{t('hr.xodim.detail.tabs.info')}</TabsTrigger>
                   <TabsTrigger value="rewards">{t('hr.xodim.detail.tabs.rewards')}</TabsTrigger>
                   <TabsTrigger value="history">{t('hr.xodim.detail.tabs.history')}</TabsTrigger>
-                  {isOwner && <TabsTrigger value="salary">{tEdit.salaryTab}</TabsTrigger>}
                 </TabsList>
 
                 <TabsContent value="info" className="mt-4 space-y-0">
@@ -630,12 +628,6 @@ export default function XodimPage() {
                     </div>
                   )}
                 </TabsContent>
-                {isOwner && (
-                  <TabsContent value="salary" className="mt-4">
-                    <SalaryTab key={selected.id} employeeId={selected.id} salary={selected.salary}
-                      adjustments={employeeRewardsPenalties.map(rp => ({ date: rp.date, amount: rp.amount, type: rp.type }))} />
-                  </TabsContent>
-                )}
               </Tabs>
 
               <DialogFooter showCloseButton>
