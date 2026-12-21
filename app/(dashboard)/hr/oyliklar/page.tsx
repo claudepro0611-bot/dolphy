@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { NumberInput } from '@/components/ui/NumberInput'
 import { SearchSelect } from '@/components/ui/SearchSelect'
 import { DateInput } from '@/components/ui/date-input'
+import { DateRangeFilter, type DateRangeValue } from '@/components/ui/date-range-filter'
 import { DataTable, RowActionButton, filterControlCls, toolbarPrimaryCls, type DataTableColumn } from '@/components/ui/data-table'
 
 interface Emp { id: string; name: string; position: string; department: string; phone: string }
@@ -39,7 +40,8 @@ export default function OyliklarPage() {
   const role = useSession().profile?.role
   const isOwner = role === 'owner'
 
-  const [month, setMonth] = useState('')           // '' = all months
+  // Opens on the 1st of this month up to today; the picker can change or clear it.
+  const [range, setRange] = useState<DateRangeValue | null>(() => ({ from: `${localYmd().slice(0, 7)}-01`, to: localYmd() }))
   const [empFilter, setEmpFilter] = useState('all')
   const [kindFilter, setKindFilter] = useState<'all' | 'salary' | 'advance'>('all')
   const [emps, setEmps] = useState<Emp[]>([])
@@ -82,8 +84,8 @@ export default function OyliklarPage() {
 
   const empById = useMemo(() => new Map(emps.map(e => [e.id, e])), [emps])
   const rows = useMemo(() => payments.filter(p =>
-    (!month || p.period.startsWith(month)) && (empFilter === 'all' || p.employeeId === empFilter) && (kindFilter === 'all' || p.kind === kindFilter)),
-  [payments, month, empFilter, kindFilter])
+    (!range || ((!range.from || p.paidOn >= range.from) && (!range.to || p.paidOn <= range.to))) && (empFilter === 'all' || p.employeeId === empFilter) && (kindFilter === 'all' || p.kind === kindFilter)),
+  [payments, range, empFilter, kindFilter])
 
   const methodText = (m: string) => (m === 'card' ? tx.card : m === 'transfer' ? tx.transfer : tx.cash)
   const kindText = (k: string) => (k === 'advance' ? tx.advance : tx.salary)
@@ -156,12 +158,12 @@ export default function OyliklarPage() {
         emptyIcon={Banknote}
         emptyText={tx.empty}
         totals
-        resetKey={`${month}|${empFilter}|${kindFilter}`}
+        resetKey={`${range?.from}|${range?.to}|${empFilter}|${kindFilter}`}
         actions={p => <RowActionButton kind="delete" label={tx.del} onClick={() => setRemoveId(p.id)} />}
         toolbarLeft={
           <>
             <button type="button" onClick={openAdd} className={toolbarPrimaryCls}><Plus className="h-4 w-4" /> {tx.add}</button>
-            <input type="month" value={month} onChange={e => setMonth(e.target.value)} aria-label={tx.month} title={month ? tx.month : tx.allMonths} className={cn(selCls, 'w-40')} />
+            <DateRangeFilter value={range} onChange={setRange} />
             <select value={empFilter} onChange={e => setEmpFilter(e.target.value)} className={selCls}>
               <option value="all">{tx.allEmployees}</option>
               {emps.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
