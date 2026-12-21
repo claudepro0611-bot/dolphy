@@ -16,9 +16,9 @@ export interface LineSupplier { id: string; price: string }
 export type LineSuppliers = Record<string, LineSupplier>
 
 const DICT = {
-  uz: { title: 'Yetkazuvchi tanlang', hint: "Tanlansa, olish narxi shu yetkazuvchining qarziga yoziladi. Tanlamasangiz, tovar o'zimizniki.", none: "Yetkazuvchi tanlanmagan (o'z tovarimiz)", price: 'Olish narxi', missing: 'Yetkazuvchi tanlangan mahsulotga olish narxini yozing' },
-  ru: { title: 'Выберите поставщика', hint: 'Если выбран, закупочная цена записывается в долг этому поставщику. Если нет, товар свой.', none: 'Поставщик не выбран (свой товар)', price: 'Цена закупки', missing: 'Укажите цену закупки для товара с поставщиком' },
-  en: { title: 'Choose a supplier', hint: 'If chosen, the purchase price is added to that supplier\'s debt. If not, the goods are ours.', none: 'No supplier (own stock)', price: 'Purchase price', missing: 'Enter the purchase price for lines with a supplier' },
+  uz: { title: 'Yetkazuvchi tanlang', addFirst: "Mahsulot qo'shing, har bir mahsulot uchun yetkazuvchini shu yerda tanlaysiz.", hint: "Tanlansa, olish narxi shu yetkazuvchining qarziga yoziladi. Tanlamasangiz, tovar o'zimizniki.", none: "Yetkazuvchi tanlanmagan (o'z tovarimiz)", price: 'Olish narxi', missing: 'Yetkazuvchi tanlangan mahsulotga olish narxini yozing' },
+  ru: { title: 'Выберите поставщика', addFirst: 'Добавьте товар, и здесь выберете поставщика для каждого товара.', hint: 'Если выбран, закупочная цена записывается в долг этому поставщику. Если нет, товар свой.', none: 'Поставщик не выбран (свой товар)', price: 'Цена закупки', missing: 'Укажите цену закупки для товара с поставщиком' },
+  en: { title: 'Choose a supplier', addFirst: 'Add a product and pick its supplier here, one per product.', hint: 'If chosen, the purchase price is added to that supplier\'s debt. If not, the goods are ours.', none: 'No supplier (own stock)', price: 'Purchase price', missing: 'Enter the purchase price for lines with a supplier' },
 }
 
 export function useSupplierText() {
@@ -54,7 +54,15 @@ export function SupplierLines({ suppliers, lines, value, onChange }: {
   onChange: (next: LineSuppliers) => void
 }) {
   const tx = useSupplierText()
-  if (suppliers.length === 0 || lines.length === 0) return null
+  if (suppliers.length === 0) return null
+  if (lines.length === 0) {
+    return (
+      <div>
+        <p className="text-[13px] font-medium text-gray-700 dark:text-gray-300">{tx.title}</p>
+        <p className="text-[11.5px] text-gray-400 dark:text-gray-500">{tx.addFirst}</p>
+      </div>
+    )
+  }
   const options = [{ value: '', label: tx.none }, ...suppliers.map(s => ({ value: s.id, label: s.name }))]
   const set = (key: string, patch: Partial<LineSupplier>) => onChange({ ...value, [key]: { ...(value[key] ?? { id: '', price: '' }), ...patch } })
   return (

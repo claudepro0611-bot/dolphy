@@ -27,9 +27,11 @@ const emptyForm = {
   firstName: '', lastName: '', phone: '', birthDate: '',
   positionId: '', positionName: '', departmentId: '', departmentName: '',
   salary: '', startDate: '', address: '', status: 'active' as Employee['status'],
+  payType: 'monthly' as PayType, rate: '', workStart: '09:00', workEnd: '18:00', workDays: [1, 2, 3, 4, 5, 6] as number[],
 }
 
-type EmployeeItem = Employee & { createdAt: string }
+type PayType = 'monthly' | 'daily' | 'hourly'
+type EmployeeItem = Employee & { createdAt: string; payType?: PayType; rate?: number; workStart?: string; workEnd?: string; workDays?: number[] }
 type StatusFilter = 'all' | Employee['status']
 
 interface EmployeeRow {
@@ -48,6 +50,11 @@ interface EmployeeRow {
   photo_url: string | null
   status: Employee['status']
   created_at: string | null
+  pay_type?: PayType | null
+  rate?: number | null
+  work_start?: string | null
+  work_end?: string | null
+  work_days?: number[] | null
 }
 
 function mapEmployee(row: EmployeeRow): EmployeeItem {
@@ -68,6 +75,11 @@ function mapEmployee(row: EmployeeRow): EmployeeItem {
     status: row.status,
     history: [],
     createdAt: row.created_at ?? '',
+    payType: row.pay_type ?? 'monthly',
+    rate: Number(row.rate) || 0,
+    workStart: (row.work_start ?? '09:00').slice(0, 5),
+    workEnd: (row.work_end ?? '18:00').slice(0, 5),
+    workDays: row.work_days ?? [1, 2, 3, 4, 5, 6],
   }
 }
 
@@ -144,9 +156,9 @@ const segBtnCls = (active: boolean) => cn(
 )
 
 const EDIT_DICT = {
-  uz: { title: 'Xodimni tahrirlash', saved: "Xodim ma'lumotlari saqlandi", edit: 'Tahrirlash' },
-  ru: { title: 'Редактирование сотрудника', saved: 'Данные сотрудника сохранены', edit: 'Редактировать' },
-  en: { title: 'Edit employee', saved: 'Employee saved', edit: 'Edit' },
+  uz: { payTitle: 'Ish haqi va grafik', payType: 'Ish haqi turi', monthly: 'Oylik', daily: 'Kunlik', hourly: 'Soatlik', dailyRate: 'Kunlik stavka', hourlyRate: 'Soatlik stavka', start: 'Ish boshlanishi', end: 'Ish tugashi', days: 'Ish kunlari', dayNames: ['Du', 'Se', 'Cho', 'Pa', 'Ju', 'Sha', 'Ya'], badSchedule: "Ish vaqti va ish kunlarini to'g'ri kiriting", payFail: "Grafik saqlanmadi, qayta urinib ko'ring", title: 'Xodimni tahrirlash', saved: "Xodim ma'lumotlari saqlandi", edit: 'Tahrirlash' },
+  ru: { payTitle: 'Оплата и график', payType: 'Тип оплаты', monthly: 'Оклад', daily: 'Посуточно', hourly: 'Почасово', dailyRate: 'Ставка за день', hourlyRate: 'Ставка за час', start: 'Начало работы', end: 'Конец работы', days: 'Рабочие дни', dayNames: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'], badSchedule: 'Укажите корректное время и рабочие дни', payFail: 'График не сохранён, повторите', title: 'Редактирование сотрудника', saved: 'Данные сотрудника сохранены', edit: 'Редактировать' },
+  en: { payTitle: 'Pay and schedule', payType: 'Pay type', monthly: 'Monthly', daily: 'Daily', hourly: 'Hourly', dailyRate: 'Daily rate', hourlyRate: 'Hourly rate', start: 'Work starts', end: 'Work ends', days: 'Work days', dayNames: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], badSchedule: 'Enter valid work hours and days', payFail: 'Schedule was not saved, try again', title: 'Edit employee', saved: 'Employee saved', edit: 'Edit' },
 } as const
 
 export default function XodimPage() {
@@ -283,11 +295,13 @@ export default function XodimPage() {
     setIsCreating(true)
   }
 
-  function openEdit(e: Employee) {
+  function openEdit(e: Employee & Partial<EmployeeItem>) {
     setForm({
       firstName: e.firstName, lastName: e.lastName, phone: e.phone, birthDate: e.birthDate,
       positionId: e.positionId, positionName: e.positionName, departmentId: e.departmentId, departmentName: e.departmentName,
       salary: isOwner ? String(e.salary) : '', startDate: e.startDate, address: e.address, status: e.status,
+      payType: e.payType ?? 'monthly', rate: isOwner && e.rate ? String(e.rate) : '',
+      workStart: e.workStart ?? '09:00', workEnd: e.workEnd ?? '18:00', workDays: e.workDays ?? [1, 2, 3, 4, 5, 6],
     })
     setEditingId(e.id)
     setIsDetailOpen(false)
@@ -295,7 +309,12 @@ export default function XodimPage() {
   }
 
   async function addEmployee() {
-    if (!form.firstName.trim() || !form.lastName.trim() || !form.phone.trim() || !form.positionId || (!editingId && !form.salary)) {
+    if (!form.firstName.trim() || !form.lastName.trim() || !form.phone.trim() || !form.positionId || (!editingId && form.payType === 'monthly' && !form.salary)) {
+      toast.error(t('hr.xodim.toasts.requiredError'))
+      return
+    }
+    if (form.workEnd <= form.workStart || form.workDays.length === 0) {
+      toast.error(tEdit.badSchedule)
       toast.error(t('hr.xodim.toasts.requiredError'))
       return
     }
@@ -315,11 +334,11 @@ export default function XodimPage() {
         department_id: form.departmentId || null,
         department_name: form.departmentName,
         // Only the owner sees (and can change) the salary; for others it is left as it is.
-        ...(editingId && !isOwner ? {} : { salary: Number(form.salary) }),
+        ...(editingId && !isOwner ? {} : { salary: Number(form.salary) || 0 }),
         start_date: startDate,
         status: form.status,
     }
-    const { error: empError } = editingId
+    const { data: created, error: empError } = editingId
       ? await untypedRpc(supabase, 'update_employee', { p_id: editingId, p_data: data })
       : await supabase.rpc('create_employee', { p_data: data })
 
@@ -328,6 +347,17 @@ export default function XodimPage() {
       toast.error(t('common.error'))
       return
     }
+
+    // Schedule for everyone with the HR permission; pay type and rate only the owner can set.
+    const employeeId = editingId ?? (created as unknown as string)
+    const { error: payError } = await untypedRpc(supabase, 'set_employee_pay', {
+      p_id: employeeId,
+      p_data: {
+        work_start: form.workStart, work_end: form.workEnd, work_days: form.workDays,
+        ...(isOwner ? { pay_type: form.payType, rate: Number(form.rate) || 0 } : {}),
+      },
+    })
+    if (payError) toast.error(tEdit.payFail)
 
     setSaving(false)
     setIsCreating(false)
@@ -481,6 +511,50 @@ export default function XodimPage() {
                 <div>
                   <label className={labelCls}>{t('hr.xodim.modal.salary')}</label>
                   <NumberInput value={form.salary} onChange={e => setForm(f => ({ ...f, salary: e.target.value }))} className={inputCls} placeholder="3000000" disabled={!!editingId && !isOwner} />
+                </div>
+              </div>
+            </section>
+
+            <section className="border-t border-gray-100 dark:border-gray-800 pt-6">
+              <h2 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">{tEdit.payTitle}</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {isOwner && (
+                  <div className="lg:col-span-2">
+                    <label className={labelCls}>{tEdit.payType}</label>
+                    <div className="flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+                      {(['monthly', 'daily', 'hourly'] as const).map(k => (
+                        <button key={k} type="button" onClick={() => setForm(f => ({ ...f, payType: k }))} className={segBtnCls(form.payType === k)}>{tEdit[k]}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {isOwner && form.payType !== 'monthly' && (
+                  <div>
+                    <label className={labelCls}>{form.payType === 'daily' ? tEdit.dailyRate : tEdit.hourlyRate}</label>
+                    <NumberInput value={form.rate} onChange={e => setForm(f => ({ ...f, rate: e.target.value }))} className={inputCls} placeholder="0" />
+                  </div>
+                )}
+                <div>
+                  <label className={labelCls}>{tEdit.start}</label>
+                  <input type="time" value={form.workStart} onChange={e => setForm(f => ({ ...f, workStart: e.target.value }))} className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}>{tEdit.end}</label>
+                  <input type="time" value={form.workEnd} onChange={e => setForm(f => ({ ...f, workEnd: e.target.value }))} className={inputCls} />
+                </div>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <label className={labelCls}>{tEdit.days}</label>
+                  <div className="flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+                    {tEdit.dayNames.map((name, i) => {
+                      const d = i + 1
+                      const on = form.workDays.includes(d)
+                      return (
+                        <button key={d} type="button" aria-pressed={on}
+                          onClick={() => setForm(f => ({ ...f, workDays: on ? f.workDays.filter(x => x !== d) : [...f.workDays, d].sort() }))}
+                          className={segBtnCls(on)}>{name}</button>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
             </section>

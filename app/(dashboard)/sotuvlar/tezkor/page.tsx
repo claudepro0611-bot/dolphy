@@ -363,7 +363,7 @@ export default function QuickSalePage() {
       </div>
       )}
 
-      {saleSuppliers.length > 0 && computed.some(c => c.v) && (
+      {saleSuppliers.length > 0 && (
         <div className={cn(cardCls, 'p-4 sm:p-6')}>
           <SupplierLines suppliers={saleSuppliers} value={lineSuppliers} onChange={setLineSuppliers}
             lines={computed.filter(c => c.v).map(c => ({ key: c.variantId, label: [c.v?.name, c.v?.color, c.v?.size === '-' ? '' : c.v?.size].filter(Boolean).join(' · ') }))} />
