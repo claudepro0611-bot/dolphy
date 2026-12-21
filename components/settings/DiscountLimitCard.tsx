@@ -10,17 +10,17 @@ import { SettingRow } from '@/components/settings/SettingRow'
 
 const DICT = {
   uz: {
-    title: 'Kassir chegirmasi limiti',
+    title: 'Sotuvchi chegirmasi limiti',
     desc: "Xodim POS'da chekka beradigan eng katta chegirma, chek summasidan foizda. Bo'sh qoldirilsa, cheklov yo'q. Ega va admin uchun limit qo'llanmaydi.",
     placeholder: 'Cheklovsiz', save: 'Saqlash', saved: 'Saqlandi', error: 'Xatolik', bad: '0 dan 100 gacha son kiriting',
   },
   ru: {
-    title: 'Лимит скидки кассира',
+    title: 'Лимит скидки продавца',
     desc: 'Максимальная скидка на чек, которую сотрудник может дать в POS, в процентах от суммы чека. Пусто — без ограничения. На владельца и админа не действует.',
     placeholder: 'Без ограничения', save: 'Сохранить', saved: 'Сохранено', error: 'Ошибка', bad: 'Введите число от 0 до 100',
   },
   en: {
-    title: 'Cashier discount limit',
+    title: 'Seller discount limit',
     desc: 'The largest cheque discount staff can give in POS, as a percent of the cheque. Empty means no limit. Owner and admins are not limited.',
     placeholder: 'No limit', save: 'Save', saved: 'Saved', error: 'Error', bad: 'Enter a number from 0 to 100',
   },
