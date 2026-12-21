@@ -153,8 +153,8 @@ export default function IshGrafigiPage() {
   )
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{tx.title}</h1>
+    <div className="space-y-3">
+      <h1 className="sr-only">{tx.title}</h1>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList variant="underline">
@@ -162,9 +162,9 @@ export default function IshGrafigiPage() {
           {isOwner && <TabsTrigger value="pay">{tx.tabPay}</TabsTrigger>}
         </TabsList>
 
-        <TabsContent value="att" className="mt-4 space-y-4">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-72 max-w-full">
+        <TabsContent value="att" className="mt-3 space-y-2.5">
+          <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+            <div className="w-64 max-w-full">
               <span className={labelCls}>{tx.employee}</span>
               <SearchSelect value={empId} onChange={setEmpId} placeholder={tx.pick}
                 options={emps.map(e => ({ value: e.id, label: e.name, sublabel: e.position }))} />
@@ -190,17 +190,17 @@ export default function IshGrafigiPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 text-left text-xs font-medium text-gray-500 dark:border-gray-800 dark:text-gray-400">
-                    <th className="px-4 py-3">{tx.date}</th><th className="px-3 py-3">{tx.plan}</th><th className="px-3 py-3">{tx.state}</th>
-                    <th className="px-3 py-3">{tx.in}</th><th className="px-3 py-3">{tx.out}</th><th className="px-3 py-3 text-right">{tx.hours}</th>
-                    <th className="px-3 py-3">{tx.note}</th><th className="px-3 py-3" />
+                    <th className="px-4 py-2">{tx.date}</th><th className="px-3 py-2">{tx.plan}</th><th className="px-3 py-2">{tx.state}</th>
+                    <th className="px-3 py-2">{tx.in}</th><th className="px-3 py-2">{tx.out}</th><th className="px-3 py-2 text-right">{tx.hours}</th>
+                    <th className="px-3 py-2">{tx.note}</th><th className="px-3 py-2" />
                   </tr>
                 </thead>
                 <tbody>
                   {days.map(d => (
                     <tr key={d.day} className={cn('border-b border-gray-50 last:border-0 dark:border-gray-800/60', d.future && 'text-gray-400 dark:text-gray-500', !d.scheduled && !d.is_override && 'bg-gray-50/60 dark:bg-gray-800/30')}>
-                      <td className="px-4 py-2.5 tabular-nums">{d.day.slice(8)}.{d.day.slice(5, 7)} <span className="text-gray-400">{dayName(d.day)}</span></td>
-                      <td className="px-3 py-2.5 tabular-nums text-gray-500 dark:text-gray-400">{d.scheduled ? `${d.planned_hours} ${tx.hours.toLowerCase()}` : tx.off}</td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-4 py-1.5 tabular-nums">{d.day.slice(8)}.{d.day.slice(5, 7)} <span className="text-gray-400">{dayName(d.day)}</span></td>
+                      <td className="px-3 py-1.5 tabular-nums text-gray-500 dark:text-gray-400">{d.scheduled ? `${d.planned_hours} ${tx.hours.toLowerCase()}` : tx.off}</td>
+                      <td className="px-3 py-1.5">
                         {d.status === 'absent'
                           ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700 dark:bg-red-900/30 dark:text-red-400">{tx.absent}</span>
                           : d.status === 'off'
@@ -208,11 +208,11 @@ export default function IshGrafigiPage() {
                             : <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700 dark:bg-green-900/30 dark:text-green-400">{tx.present}</span>}
                         {d.is_override && <span className="ml-1.5 text-[11px] text-gray-400">{tx.manual}</span>}
                       </td>
-                      <td className="px-3 py-2.5 tabular-nums">{hm(d.check_in) || '—'}</td>
-                      <td className="px-3 py-2.5 tabular-nums">{hm(d.check_out) || '—'}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums font-medium">{d.hours}</td>
-                      <td className="max-w-[200px] truncate px-3 py-2.5 text-gray-500 dark:text-gray-400">{d.note || ''}</td>
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="px-3 py-1.5 tabular-nums">{hm(d.check_in) || '—'}</td>
+                      <td className="px-3 py-1.5 tabular-nums">{hm(d.check_out) || '—'}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums font-medium">{d.hours}</td>
+                      <td className="max-w-[200px] truncate px-3 py-1.5 text-gray-500 dark:text-gray-400">{d.note || ''}</td>
+                      <td className="px-3 py-1.5 text-right">
                         <button type="button" onClick={() => openEdit(d)} aria-label={tx.edit} title={tx.edit} className="p-1.5 text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"><Pencil className="h-4 w-4" /></button>
                       </td>
                     </tr>
@@ -224,7 +224,7 @@ export default function IshGrafigiPage() {
         </TabsContent>
 
         {isOwner && (
-          <TabsContent value="pay" className="mt-4 space-y-3">
+          <TabsContent value="pay" className="mt-3 space-y-2">
             <DataTable
               tableId="hr-hisob-kitob"
               rows={pay}
