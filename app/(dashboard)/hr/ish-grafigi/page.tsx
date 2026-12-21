@@ -149,7 +149,7 @@ export default function IshGrafigiPage() {
   ]
 
   const monthInput = (
-    <input type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} aria-label={tx.month} className={cn(filterControlCls, 'w-40')} />
+    <input type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} aria-label={tx.month} className={cn(filterControlCls, 'w-36')} />
   )
 
   return (
@@ -157,30 +157,28 @@ export default function IshGrafigiPage() {
       <h1 className="sr-only">{tx.title}</h1>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList variant="underline">
-          <TabsTrigger value="att">{tx.tabAtt}</TabsTrigger>
-          {isOwner && <TabsTrigger value="pay">{tx.tabPay}</TabsTrigger>}
-        </TabsList>
-
-        <TabsContent value="att" className="mt-3 space-y-2.5">
-          <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-            <div className="w-64 max-w-full">
-              <span className={labelCls}>{tx.employee}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <TabsList>
+            <TabsTrigger value="att">{tx.tabAtt}</TabsTrigger>
+            {isOwner && <TabsTrigger value="pay">{tx.tabPay}</TabsTrigger>}
+          </TabsList>
+          {tab === 'att' && (
+            <div className="w-56 max-w-full">
               <SearchSelect value={empId} onChange={setEmpId} placeholder={tx.pick}
                 options={emps.map(e => ({ value: e.id, label: e.name, sublabel: e.position }))} />
             </div>
-            <div>
-              <span className={labelCls}>{tx.month}</span>
-              {monthInput}
-            </div>
-            <div className="ml-auto flex gap-4 text-sm text-gray-500 dark:text-gray-400">
+          )}
+          {monthInput}
+          {tab === 'att' && (
+            <div className="ml-auto flex gap-3 text-xs text-gray-500 dark:text-gray-400">
               <span>{tx.planned}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{summary.planned}</b></span>
               <span>{tx.worked}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{summary.worked}</b></span>
               <span>{tx.daysWorked}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{summary.worked_days}</b></span>
             </div>
-          </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500">{tx.hint}</p>
+          )}
+        </div>
 
+        <TabsContent value="att" className="mt-2 space-y-2">
           <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             {days.length === 0 ? (
               <div className="flex flex-col items-center gap-2 py-12 text-sm text-gray-400 dark:text-gray-500">
@@ -221,10 +219,11 @@ export default function IshGrafigiPage() {
               </table>
             )}
           </div>
+          <p className="text-[11.5px] text-gray-400 dark:text-gray-500">{tx.hint}</p>
         </TabsContent>
 
         {isOwner && (
-          <TabsContent value="pay" className="mt-3 space-y-2">
+          <TabsContent value="pay" className="mt-2 space-y-2">
             <DataTable
               tableId="hr-hisob-kitob"
               rows={pay}
@@ -235,7 +234,6 @@ export default function IshGrafigiPage() {
               emptyText={tx.empty}
               totals
               resetKey={month}
-              toolbarLeft={monthInput}
             />
             <p className="text-xs text-gray-400 dark:text-gray-500">{tx.payHint}</p>
           </TabsContent>
