@@ -44,6 +44,18 @@ import { printElement } from '@/components/pos/printReceipt'
 import { SupplierLines, supplierFields, supplierMissing, useSaleSuppliers, type LineSuppliers } from '@/components/sales/SupplierLines'
 
 // pos_catalog / pos_lookups aren't in the generated Database types yet.
+const LOAD_FAIL = {
+  uz: { title: "Ma'lumotlar yuklanmadi", retry: 'Qayta urinish', hint: "Internetni tekshiring. Yana chiqsa, tizimdan chiqib qayta kiring." },
+  ru: { title: 'Данные не загрузились', retry: 'Повторить', hint: 'Проверьте интернет. Если повторяется, выйдите и войдите снова.' },
+  en: { title: 'Data did not load', retry: 'Retry', hint: 'Check your connection. If it keeps happening, sign out and in again.' },
+} as const
+
+/** Short readable reason from a Supabase / network error. */
+function errorDetail(e: unknown): string {
+  const x = e as { message?: string; code?: string; status?: number } | null
+  return [x?.status, x?.code, x?.message].filter(Boolean).join(' · ') || 'Network error'
+}
+
 async function callRpc<T>(supabase: SupabaseClient, fn: string, args?: Record<string, unknown>): Promise<{ data: T | null; error: unknown }> {
   const { data, error } = await (supabase.rpc as unknown as (f: string, a?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>).call(supabase, fn, args)
   return { data: (data as T | null) ?? null, error }
@@ -548,6 +560,8 @@ export default function POSPage() {
   const [posItems, setPosItems] = useState<PosItem[]>([])
   const [customers, setCustomers] = useState<CustomerLite[]>([])
   const [loading, setLoading] = useState(true)
+  // Why the catalog / customers did not load; shown with a retry button.
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [selling, setSelling] = useState(false)
 
   const [companyName, setCompanyName] = useState('')
@@ -691,17 +705,21 @@ export default function POSPage() {
     // One round trip, no PostgREST 1000-row cap (returns a single jsonb).
     // Includes stock = 0 rows: the variant matrix shows them grayed out.
     type Catalog = { products: ProductCatalogRow[]; sizes: ProductSizeRow[] }
+    // The country / barcode lookup below runs at the same time as the catalog, not after it.
+    const extrasPromise = (async () => {
+      const loose = supabase as unknown as SupabaseClient
+      return fetchAllRows<{ id: string; country: string | null; barcode: string | null }>((from, to) =>
+        loose.from('products').select('id, country, barcode').order('id').range(from, to))
+    })()
     const { data: rpcData, error: rpcError } = await callRpc<Catalog>(supabase, 'pos_catalog', { p_branch_id: posBranchId })
-    if (rpcError || !rpcData) { toast.error(t('common.error')); return [] }
+    if (rpcError || !rpcData) { setLoadError(errorDetail(rpcError)); toast.error(t('common.error')); return [] }
     const catalogData = rpcData.products ?? []
     const sizesData = rpcData.sizes ?? []
     // products.country / products.barcode are not in pos_catalog.
     const countryById = new Map<string, string>()
     const productBarcodeById = new Map<string, string>()
     {
-      const loose = supabase as unknown as SupabaseClient
-      const { data: cRows, error: cErr } = await fetchAllRows<{ id: string; country: string | null; barcode: string | null }>((from, to) =>
-        loose.from('products').select('id, country, barcode').order('id').range(from, to))
+      const { data: cRows, error: cErr } = await extrasPromise
       if (!cErr) for (const r of cRows) {
         if (r.country) countryById.set(r.id, r.country)
         if (r.barcode) productBarcodeById.set(r.id, r.barcode)
@@ -804,7 +822,7 @@ export default function POSPage() {
       price_list_items: { price_list_id: string; product_size_id: string; price: number }[]
     }
     const { data, error } = await callRpc<Lookups>(supabase, 'pos_lookups', { p_branch_id: posBranchId })
-    if (error || !data) { toast.error(t('common.error')); return }
+    if (error || !data) { setLoadError(errorDetail(error)); toast.error(t('common.error')); return }
     setCustomers((data.customers ?? []).map(mapCustomerLite))
     setPriceLists((data.price_lists ?? []).map(mapPriceList))
     setPlOverrides(new Map((data.price_list_items ?? []).map(i => [`${i.price_list_id}|${i.product_size_id}`, Number(i.price)])))
@@ -813,11 +831,17 @@ export default function POSPage() {
   // Waits for the session (branch list) and the shift (its branch locks the
   // POS) so the catalog isn't downloaded twice on load; re-runs when the POS
   // branch changes.
+  const loadAll = useCallback(async () => {
+    setLoading(true)
+    setLoadError(null)
+    await Promise.all([fetchProducts(), fetchLookups()])
+    setLoading(false)
+  }, [fetchProducts, fetchLookups])
+
   useEffect(() => {
     if (sessionLoading || shiftLoading) return
-    setLoading(true)
-    Promise.all([fetchProducts(), fetchLookups()]).finally(() => setLoading(false))
-  }, [fetchProducts, fetchLookups, sessionLoading, shiftLoading])
+    void loadAll()
+  }, [loadAll, sessionLoading, shiftLoading])
 
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Barchasi')
@@ -2047,8 +2071,22 @@ export default function POSPage() {
     setReceiptOpen(true)
   }
 
+  const failText = LOAD_FAIL[language as keyof typeof LOAD_FAIL] ?? LOAD_FAIL.uz
   return (
     <div className="relative">
+      {loadError && !loading && (
+        <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/60 dark:bg-red-950/30">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-red-700 dark:text-red-400">{failText.title}</p>
+            <p className="break-words text-xs text-red-600/80 dark:text-red-400/80">{loadError}</p>
+            <p className="text-xs text-red-600/70 dark:text-red-400/70">{failText.hint}</p>
+          </div>
+          <button type="button" onClick={() => { void loadAll() }}
+            className="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+            {failText.retry}
+          </button>
+        </div>
+      )}
       {/* Invisible barcode-scanner input — always focused, captures scans
           anywhere on this page without a visible field. */}
       <input
