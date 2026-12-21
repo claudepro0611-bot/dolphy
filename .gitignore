@@ -118,3 +118,6 @@ private/
 secrets/
 *.secret
 *.secrets
+
+
+.vscode
