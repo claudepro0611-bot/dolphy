@@ -4,6 +4,7 @@
 // owe per unit. The server adds qty x price to that supplier's debt.
 
 import { useEffect, useState } from 'react'
+import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { untypedRpc } from '@/lib/approvals'
 import { useFeatures } from '@/lib/features'
@@ -15,9 +16,9 @@ export interface LineSupplier { id: string; price: string }
 export type LineSuppliers = Record<string, LineSupplier>
 
 const DICT = {
-  uz: { title: 'Yetkazuvchi (ixtiyoriy)', none: "O'z tovarimiz", price: 'Olish narxi', missing: 'Yetkazuvchi tanlangan mahsulotga olish narxini yozing' },
-  ru: { title: 'Поставщик (необязательно)', none: 'Свой товар', price: 'Цена закупки', missing: 'Укажите цену закупки для товара с поставщиком' },
-  en: { title: 'Supplier (optional)', none: 'Own stock', price: 'Purchase price', missing: 'Enter the purchase price for lines with a supplier' },
+  uz: { title: 'Yetkazuvchi tanlang', hint: "Tanlansa, olish narxi shu yetkazuvchining qarziga yoziladi. Tanlamasangiz, tovar o'zimizniki.", none: "Yetkazuvchi tanlanmagan (o'z tovarimiz)", price: 'Olish narxi', missing: 'Yetkazuvchi tanlangan mahsulotga olish narxini yozing' },
+  ru: { title: 'Выберите поставщика', hint: 'Если выбран, закупочная цена записывается в долг этому поставщику. Если нет, товар свой.', none: 'Поставщик не выбран (свой товар)', price: 'Цена закупки', missing: 'Укажите цену закупки для товара с поставщиком' },
+  en: { title: 'Choose a supplier', hint: 'If chosen, the purchase price is added to that supplier\'s debt. If not, the goods are ours.', none: 'No supplier (own stock)', price: 'Purchase price', missing: 'Enter the purchase price for lines with a supplier' },
 }
 
 export function useSupplierText() {
@@ -58,11 +59,14 @@ export function SupplierLines({ suppliers, lines, value, onChange }: {
   const set = (key: string, patch: Partial<LineSupplier>) => onChange({ ...value, [key]: { ...(value[key] ?? { id: '', price: '' }), ...patch } })
   return (
     <div className="space-y-2">
-      <p className="text-[13px] font-medium text-gray-700 dark:text-gray-300">{tx.title}</p>
+      <div>
+        <p className="text-[13px] font-medium text-gray-700 dark:text-gray-300">{tx.title}</p>
+        <p className="text-[11.5px] text-gray-400 dark:text-gray-500">{tx.hint}</p>
+      </div>
       {lines.map(l => {
         const cur = value[l.key]
         return (
-          <div key={l.key} className="rounded-lg border border-gray-100 p-2 dark:border-gray-800">
+          <div key={l.key} className={cn('rounded-lg border p-2', cur?.id ? 'border-gray-300 bg-gray-50 dark:border-gray-600 dark:bg-gray-800/60' : 'border-gray-100 dark:border-gray-800')}>
             <p className="mb-1 truncate text-xs text-gray-500 dark:text-gray-400">{l.label}</p>
             <div className="flex gap-2">
               <div className="min-w-0 flex-1">
