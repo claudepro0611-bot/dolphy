@@ -153,11 +153,16 @@ export type ArxivTab = 'shifts' | 'sales' | 'complaints'
 // Shared by /arxiv (shift reports + resolved complaints) and /sotuvlar
 // (sales list) — same data/filters, each route shows only its own tabs.
 export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: TranslationKey; subtitle: TranslationKey; actions?: ReactNode }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { fmt: fmtUnitQty, labelOf: unitLabelOf, unitOf } = useProductUnits()
   const packById = useProductPacks()
   const { features } = useFeatures()
   const { formatPrice } = useCurrency()
+  // Firms with the approval module sell through sellers, so the column says "Seller" there.
+  const sellerWord = ({ uz: 'Sotuvchi', ru: 'Продавец', en: 'Seller' } as Record<string, string>)[language] ?? 'Seller'
+  const allSellersWord = ({ uz: 'Barcha sotuvchilar', ru: 'Все продавцы', en: 'All sellers' } as Record<string, string>)[language] ?? 'All sellers'
+  const cashierLabel = features.sale_approval ? sellerWord : t('arxiv.salesTable.cashier')
+  const allCashiersLabel = features.sale_approval ? allSellersWord : t('arxiv.filters.allCashiers')
 
   const [activeTab, setActiveTab] = useState<ArxivTab>(tabs[0])
 
@@ -429,7 +434,7 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
         </div>
       ),
     },
-    { id: 'cashier', label: t('arxiv.salesTable.cashier'), render: tr => tr.cashier_name ?? '—', sortValue: tr => tr.cashier_name, maxWidth: 180, defaultVisible: false, className: 'text-gray-500 dark:text-gray-400' },
+    { id: 'cashier', label: cashierLabel, render: tr => tr.cashier_name ?? '—', sortValue: tr => tr.cashier_name, maxWidth: 180, defaultVisible: false, className: 'text-gray-500 dark:text-gray-400' },
     ...(showBranchCol ? [{ id: 'branch', label: t('branches.branchLabel'), render: (tr: TransactionRow) => branchName(tr.branch_id) || '—', sortValue: (tr: TransactionRow) => branchName(tr.branch_id) }] : []),
     { id: 'note', label: t('arxiv.salesTable.note'), render: tr => tr.note || '—', sortValue: tr => tr.note ?? '', title: tr => tr.note ?? '', maxWidth: 240, className: 'text-gray-500 dark:text-gray-400' },
     { id: 'payment', label: t('arxiv.salesTable.payment'), render: tr => tr.payment_method, sortValue: tr => tr.payment_method, className: 'text-gray-500 dark:text-gray-400' },
@@ -456,9 +461,9 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
       ),
     },
     {
-      id: 'cashier', label: t('arxiv.salesTable.cashier'), render: () => (
+      id: 'cashier', label: cashierLabel, render: () => (
         <select value={saleCashierFilter} onChange={e => setSaleCashierFilter(e.target.value)} className={filterControlCls}>
-          <option value="all">{t('arxiv.filters.allCashiers')}</option>
+          <option value="all">{allCashiersLabel}</option>
           {saleCashierOptions.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
       ),
@@ -514,14 +519,14 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
   const colOn = (id: string) => !hiddenExportCols.includes(id)
   const SALE_EXPORT_COLS: { id: string; label: string }[] = [
     { id: 's.time', label: t('arxiv.salesTable.time') }, { id: 's.receipt', label: t('arxiv.salesTable.receipt') },
-    { id: 's.cashier', label: t('arxiv.salesTable.cashier') }, { id: 's.customer', label: t('arxiv.salesTable.customer') },
+    { id: 's.cashier', label: cashierLabel }, { id: 's.customer', label: t('arxiv.salesTable.customer') },
     { id: 's.amount', label: t('arxiv.salesTable.amount') }, { id: 's.payment', label: t('arxiv.salesTable.payment') },
     { id: 's.note', label: t('arxiv.salesTable.note') },
     ...(showBranchCol ? [{ id: 's.branch', label: t('branches.branchLabel') }] : []),
   ]
   const LINE_EXPORT_COLS: { id: string; label: string }[] = [
     { id: 'l.time', label: t('arxiv.salesTable.time') }, { id: 'l.receipt', label: t('arxiv.salesTable.receipt') },
-    { id: 'l.customer', label: t('arxiv.salesTable.customer') }, { id: 'l.cashier', label: t('arxiv.salesTable.cashier') },
+    { id: 'l.customer', label: t('arxiv.salesTable.customer') }, { id: 'l.cashier', label: cashierLabel },
     { id: 'l.product', label: t('arxiv.export.product') }, { id: 'l.variant', label: t('arxiv.export.variant') },
     { id: 'l.qty', label: t('arxiv.export.qty') }, { id: 'l.returned', label: t('arxiv.export.returned') },
     { id: 'l.netQty', label: t('arxiv.export.netQty') }, { id: 'l.price', label: t('arxiv.export.price') },
