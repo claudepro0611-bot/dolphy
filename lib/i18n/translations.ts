@@ -1285,6 +1285,7 @@ export const translations = {
           paymentMismatch: "To'lov jami summaga teng emas",
           discount: "Chegirma summadan katta",
           priceBelowShelf: "Xodim tovarni sotuv narxidan arzon sota olmaydi (faqat egasi yoki admin)",
+          priceBelowCost: "Sotuv narxi olish narxidan past bo'lishi mumkin emas",
           insufficientStock: "Qoldiq yetarli emas",
           productNotFound: "Tovar topilmadi",
           invalidInput: "Ma'lumotlar noto'g'ri to'ldirilgan",
@@ -8606,6 +8607,7 @@ export const translations = {
           paymentMismatch: "Оплата не равна итоговой сумме",
           discount: "Скидка больше суммы",
           priceBelowShelf: "Сотрудник не может продать ниже цены продажи (только владелец или админ)",
+          priceBelowCost: "Цена продажи не может быть ниже цены закупки",
           insufficientStock: "Недостаточно остатка",
           productNotFound: "Товар не найден",
           invalidInput: "Данные заполнены неверно",
@@ -15923,6 +15925,7 @@ export const translations = {
         errors: {
           debtForbidden: "You are not allowed to sell on credit",
           priceBelowShelf: "Staff cannot sell below the shelf price (owner or admin only)",
+          priceBelowCost: "The sale price cannot be lower than the purchase price",
           paymentMismatch: "The payment does not equal the total",
           discount: "The discount exceeds the amount",
           insufficientStock: "Not enough stock",

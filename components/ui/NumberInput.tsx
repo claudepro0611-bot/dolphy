@@ -6,7 +6,7 @@
 // handlers (Number(e.target.value), setX(e.target.value) ...) need no change.
 // Drop-in for <input type="number"> / <input inputMode="decimal">.
 
-import { forwardRef, useCallback, useLayoutEffect, useRef, type ChangeEvent, type InputHTMLAttributes } from 'react'
+import { forwardRef, useCallback, useLayoutEffect, useRef, type ChangeEvent, type FocusEvent, type InputHTMLAttributes, type MouseEvent } from 'react'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value'> & {
   value?: string | number | null
@@ -33,7 +33,7 @@ export function ungroupDigits(s: string): string {
 const VALID = /^-?\d*([.,]\d*)?$/
 
 export const NumberInput = forwardRef<HTMLInputElement, Props>(function NumberInput(
-  { value, onChange, inputMode, ...rest },
+  { value, onChange, onFocus, onMouseDown, onMouseUp, inputMode, ...rest },
   forwardedRef,
 ) {
   const innerRef = useRef<HTMLInputElement | null>(null)
@@ -41,6 +41,8 @@ export const NumberInput = forwardRef<HTMLInputElement, Props>(function NumberIn
   // re-render puts the grouped text back (otherwise the caret jumps to the end).
   const caretRef = useRef<number | null>(null)
   const display = groupDigits(value)
+  // Set by the focus that was just gained, so the mouse-up of that same click does not undo the selection.
+  const justFocused = useRef(false)
 
   const setRef = useCallback((el: HTMLInputElement | null) => {
     innerRef.current = el
@@ -83,9 +85,28 @@ export const NumberInput = forwardRef<HTMLInputElement, Props>(function NumberIn
     onChange?.(e)
   }
 
+  // Focusing selects the whole value: the next digit replaces it ("1" -> type 0 -> "0"),
+  // instead of landing next to it ("10") or being dropped as a leading zero ("01" -> "1").
+  function handleFocus(e: FocusEvent<HTMLInputElement>) {
+    e.currentTarget.select()
+    onFocus?.(e)
+  }
+  function handleMouseDown(e: MouseEvent<HTMLInputElement>) {
+    // Only a click that gives the field focus; clicks inside an already focused field place the caret as usual.
+    justFocused.current = document.activeElement !== e.currentTarget
+    onMouseDown?.(e)
+  }
+  function handleMouseUp(e: MouseEvent<HTMLInputElement>) {
+    if (justFocused.current) { justFocused.current = false; e.preventDefault() }
+    onMouseUp?.(e)
+  }
+
   return (
     <input
       {...rest}
+      onFocus={handleFocus}
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
       ref={setRef}
       type="text"
       inputMode={inputMode ?? 'decimal'}

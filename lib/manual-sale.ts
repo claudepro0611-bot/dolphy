@@ -144,6 +144,7 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   payment_mismatch: 'sales.manual.errors.paymentMismatch',
   discount_exceeds_total: 'sales.manual.errors.discount',
   price_below_shelf: 'sales.manual.errors.priceBelowShelf',
+  price_below_cost: 'sales.manual.errors.priceBelowCost',
   gift_forbidden: 'pos.gift.forbidden',
   gift_requires_paid_item: 'pos.gift.needsPaidItem',
   gift_limit_exceeded: 'pos.gift.limitExceeded',

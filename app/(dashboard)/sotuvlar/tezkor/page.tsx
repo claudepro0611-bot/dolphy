@@ -129,7 +129,7 @@ export default function QuickSalePage() {
     if (pricedFor === customerId) return
     setLines(prev => prev.map(l => {
       const v = variants.find(x => x.id === l.variantId)
-      return v && !l.typed ? { ...l, price: String(priceOf(v)) } : l
+      return v && !l.typed && !features.buy_price ? { ...l, price: String(priceOf(v)) } : l
     }))
     setPricedFor(customerId)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -142,13 +142,14 @@ export default function QuickSalePage() {
   const options = useMemo(() => here.filter(v => !used.has(v.id)).map(v => ({
     value: v.id,
     label: [v.name, v.size && v.size !== '-' ? v.size : '', v.color].filter(Boolean).join(' · '),
-    sublabel: `${t('production.common.stockLeft')}: ${roundQty(v.stock)} · ${formatPrice(priceOf(v))}`,
+    // "Olish narxi bilan" firms type the sale price on the line: no stored price to show.
+    sublabel: `${t('production.common.stockLeft')}: ${roundQty(v.stock)}${features.buy_price ? '' : ` · ${formatPrice(priceOf(v))}`}`,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  })), [here, used, customerList, t, formatPrice])
+  })), [here, used, customerList, t, formatPrice, features.buy_price])
 
   function addVariant(id: string) {
     const v = variantById.get(id)
-    if (v && !used.has(id)) setLines(prev => [...prev, { variantId: id, qty: '', price: String(priceOf(v)) }])
+    if (v && !used.has(id)) setLines(prev => [...prev, { variantId: id, qty: '', price: features.buy_price ? '' : String(priceOf(v)) }])
   }
   const setLine = (id: string, patch: Partial<Line>) => setLines(prev => prev.map(l => (l.variantId === id ? { ...l, ...patch } : l)))
 
@@ -160,7 +161,7 @@ export default function QuickSalePage() {
   })
   const filled = computed.filter(c => c.qtyNum > 0)
   const total = r2(filled.reduce((s, c) => s + c.total, 0))
-  const blocked = filled.some(c => c.over || !(c.priceNum >= 0))
+  const blocked = filled.some(c => c.over || !(c.priceNum >= 0) || (features.buy_price && !(c.priceNum > 0)))
   const needCustomer = method === 'debt' && !customerId
   const canSave = !!warehouseId && filled.length > 0 && !blocked && !needCustomer && !saving
     && !supplierMissing(lineSuppliers, filled.map(c => c.variantId))

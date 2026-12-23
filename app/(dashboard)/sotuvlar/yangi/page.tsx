@@ -1,7 +1,7 @@
 'use client'
 
 import { SellerSelect } from '@/components/sales/SellerSelect'
-import { SupplierLines, supplierFields, supplierMissing, useSaleSuppliers, useSupplierText, type LineSuppliers } from '@/components/sales/SupplierLines'
+import { SupplierCell, SupplierLines, supplierFields, supplierMissing, useSaleSuppliers, useSupplierText, type LineSuppliers } from '@/components/sales/SupplierLines'
 import { NumberInput } from '@/components/ui/NumberInput'
 // Qo'lda sotuv: a retail sale entered from the back office without the POS
 // (paper receipts, phone orders, backdated sales). Date + time (default now),
@@ -47,12 +47,13 @@ import { missingReason } from '@/components/production/PickerHints'
 import { confirmAction } from '@/lib/confirm'
 import { docEditErrorKey } from '@/lib/retailDocActions'
 import {
-  BackLink, FormFooter, NoteField, PageHeader, TotalsBox, prodCardCls, prodFieldCls, prodLabelCls, secondaryBtnCls,
+  BackLink, FormFooter, NoteField, TotalsBox, prodCardCls, prodFieldCls, prodLabelCls, secondaryBtnCls,
   thCls, thRightCls, tdCls,
 } from '@/components/production/ProdKit'
 
 import { formatQty, isValidQty, roundQty } from '@/lib/qty'
 import { useSettings } from '@/lib/useSettings'
+import { useFeatures } from '@/lib/features'
 import { parseFatBatch } from '@/lib/fatBatch'
 import { DateInput } from '@/components/ui/date-input'
 type Client = SupabaseClient
@@ -163,6 +164,8 @@ export default function ManualSalePage() {
   const { t } = useLanguage()
   // Fat-% batches (Sozlamalar -> Do'kon turi): "Jir narxi" column, 1 kg price = batch % x jir narxi.
   const { settings: shopSettings } = useSettings()
+  const { features } = useFeatures()
+  const buyPriceOnly = !!features.buy_price
   const fatOn = shopSettings.retail.fatBatches
   const { formatPrice } = useCurrency()
   const router = useRouter()
@@ -194,6 +197,8 @@ export default function ManualSalePage() {
   const saleSuppliers = useSaleSuppliers()
   const supplierText = useSupplierText()
   const [lineSuppliers, setLineSuppliers] = useState<LineSuppliers>({})
+  // "Olish narxi bilan" firms: supplier picked on each line, in place of the line discount.
+  const supplierCol = buyPriceOnly && !editId && saleSuppliers.length > 0
   const [editSale, setEditSale] = useState<EditSale | null>(null)
   const [editLinesBuilt, setEditLinesBuilt] = useState(false)
   // "To'lov qabul qilish" from the saved-sale toast (customer of that sale).
@@ -367,9 +372,10 @@ export default function ManualSalePage() {
   }, [customerId])
 
   /** List price of a variant for the current customer (price list when attached). */
-  const listPrice = useCallback((v: Variant) => (customerPriceList
+  // "Olish narxi bilan" firms (KAAF) have no stored sale price: it is typed on the line.
+  const listPrice = useCallback((v: Variant) => (buyPriceOnly ? 0 : customerPriceList
     ? computeListPrice(customerPriceList, v.price, v.purchasePrice, plOverrides.get(`${customerPriceList.id}|${v.id}`))
-    : v.price), [customerPriceList, plOverrides])
+    : v.price), [customerPriceList, plOverrides, buyPriceOnly])
 
   // ─── Draft ───────────────────────────────────────────────────────────────
   // Set while a draft is restored: its typed prices are kept (see the re-price effect).
@@ -506,7 +512,7 @@ export default function ManualSalePage() {
     const qty = numIn(l.qty)
     const qtyValid = isValidQty(qty)
     const price = numIn(l.price)
-    const priceValid = Number.isFinite(price) && price >= 0
+    const priceValid = Number.isFinite(price) && (buyPriceOnly ? price > 0 : price >= 0)
     const disc = optNum(l.discount)
     const discValid = Number.isFinite(disc) && disc >= 0 && disc <= 100
     const gross = qtyValid && priceValid ? round2(qty * price) : 0
@@ -683,12 +689,13 @@ export default function ManualSalePage() {
   const debtAfter = balance !== null && usesDebt ? round2(balance + payNums.debt) : null
 
   return (
-    <div className="space-y-5 pb-2">
-      <BackLink href="/sotuvlar" label={t('sales.title')} />
-      <PageHeader
-        title={editId ? `${t('docEdit.editSale')}${editSale?.tx.number ? ` #${editSale.tx.number}` : ''}` : t('sales.manual.title')}
-        subtitle={editId ? t('docEdit.editSaleHint') : t('sales.manual.subtitle')}
-      />
+    <div className="space-y-3 pb-2">
+      <div className="-mt-3 flex items-center gap-3">
+        <BackLink href="/sotuvlar" label={t('sales.title')} />
+        <h1 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+          {editId ? `${t('docEdit.editSale')}${editSale?.tx.number ? ` #${editSale.tx.number}` : ''}` : t('sales.manual.title')}
+        </h1>
+      </div>
       <DraftBanner offer={draft.offer} onRestore={draft.restore} onDiscard={draft.discard} />
 
       {!canSell && (
@@ -706,8 +713,8 @@ export default function ManualSalePage() {
       )}
 
       {/* Header fields */}
-      <div className={cn(prodCardCls, 'p-5')}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={cn(prodCardCls, 'p-3')}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block" data-autofocus>
             <span className={prodLabelCls}>{t('sales.manual.date')}</span>
             <DateInput value={date} min={minDate || undefined} max={today || undefined} onChange={e => setDate(e.target.value)}
@@ -755,13 +762,13 @@ export default function ManualSalePage() {
         ) : isBackdated ? (
           <p className="mt-2 text-[12px] text-amber-700 dark:text-amber-400">{t(isOwnerAdmin ? 'sales.manual.backdateAdmin' : 'sales.manual.backdateNote')}</p>
         ) : (
-          <p className="mt-2 text-[12px] text-gray-400 dark:text-gray-500">{t('sales.manual.backdateHint')}</p>
+          <p className="mt-1.5 text-[11.5px] text-gray-400 dark:text-gray-500">{t('sales.manual.backdateHint')}</p>
         )}
       </div>
 
       {/* Lines */}
       <div className={prodCardCls}>
-        <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 dark:border-gray-800 px-5 py-4">
+        <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 dark:border-gray-800 px-4 py-2.5">
           <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('sales.manual.lines')}</h2>
           <div className="ml-auto w-full sm:w-96" data-product-search>
             <SearchSelect
@@ -791,7 +798,7 @@ export default function ManualSalePage() {
                   <th className={thRightCls}>{t('sales.manual.qty')}</th>
                   {fatOn && <th className={thRightCls}>{t('fatKirim.fatPrice')}</th>}
                   <th className={thRightCls}>{t('sales.manual.price')}</th>
-                  <th className={thRightCls}>{t('sales.manual.lineDiscount')}</th>
+                  {supplierCol ? <th className={thCls}>{supplierText.column}</th> : !buyPriceOnly && <th className={thRightCls}>{t('sales.manual.lineDiscount')}</th>}
                   <th className={thRightCls}>{t('sales.manual.lineTotal')}</th>
                   <th className="w-10" />
                 </tr>
@@ -800,12 +807,12 @@ export default function ManualSalePage() {
                 {computed.map(c => (
                   <tr key={c.key} className="border-b border-gray-50 dark:border-gray-800/60 last:border-0 align-top">
                     <td className={cn(tdCls, 'min-w-[180px] pt-4 text-gray-900 dark:text-gray-100')}>{c.p?.name ?? '—'}</td>
-                    <td className={cn(tdCls, 'min-w-[170px]')}>
+                    <td className={cn(tdCls, buyPriceOnly ? 'w-[130px]' : 'min-w-[170px]')}>
                       <select
                         data-line-size={c.key}
                         value={c.variantId}
                         onChange={e => pickSize(c.key, e.target.value)}
-                        className={cn(prodFieldCls, !c.v && 'border-amber-300 dark:border-amber-500/50')}
+                        className={cn(prodFieldCls, buyPriceOnly && 'h-8 px-1.5 text-[13px]', !c.v && 'border-amber-300 dark:border-amber-500/50')}
                       >
                         <option value="" disabled>{t('sales.manual.pickSize')}</option>
                         {(c.p?.variants ?? []).map(v => (
@@ -849,19 +856,26 @@ export default function ManualSalePage() {
                         onChange={e => patchLine(c.key, { price: e.target.value })}
                         className={cn(prodFieldCls, 'text-right tabular-nums', !c.priceValid && 'border-red-300 dark:border-red-500/50')}
                       />
-                      {c.v && c.priceValid && round2(c.price) !== round2(listPrice(c.v)) && (
+                      {c.v && !buyPriceOnly && c.priceValid && round2(c.price) !== round2(listPrice(c.v)) && (
                         <span className="mt-1 block text-right text-[11px] text-gray-400 dark:text-gray-500">{t('sales.manual.listPrice')}: {formatPrice(listPrice(c.v))}</span>
                       )}
                     </td>
-                    <td className={cn(tdCls, 'w-24')}>
-                      <NumberInput
-                        inputMode="decimal"
-                        value={c.discount}
-                        placeholder="0"
-                        onChange={e => patchLine(c.key, { discount: e.target.value })}
-                        className={cn(prodFieldCls, 'text-right tabular-nums', !c.discValid && 'border-red-300 dark:border-red-500/50')}
-                      />
-                    </td>
+                    {supplierCol ? (
+                      <td className={cn(tdCls, 'min-w-[260px]')}>
+                        {c.v && <SupplierCell suppliers={saleSuppliers} value={lineSuppliers[c.v.id]}
+                          onChange={next => setLineSuppliers(prev => ({ ...prev, [c.v!.id]: next }))} />}
+                      </td>
+                    ) : !buyPriceOnly && (
+                      <td className={cn(tdCls, 'w-24')}>
+                        <NumberInput
+                          inputMode="decimal"
+                          value={c.discount}
+                          placeholder="0"
+                          onChange={e => patchLine(c.key, { discount: e.target.value })}
+                          className={cn(prodFieldCls, 'text-right tabular-nums', !c.discValid && 'border-red-300 dark:border-red-500/50')}
+                        />
+                      </td>
+                    )}
                     <td className={cn(tdCls, 'pt-4 text-right font-medium tabular-nums whitespace-nowrap text-gray-900 dark:text-gray-100')}>{formatPrice(c.total)}</td>
                     <td className={cn(tdCls, 'pt-3')}>
                       <button
@@ -886,7 +900,7 @@ export default function ManualSalePage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className={cn(prodCardCls, 'p-5')}>
           {!editId && <SellerSelect value={sellerId} onChange={setSellerId} className="mb-4" />}
-          {!editId && saleSuppliers.length > 0 && (
+          {!editId && saleSuppliers.length > 0 && !supplierCol && (
             <div className="mb-4">
               <SupplierLines suppliers={saleSuppliers} value={lineSuppliers} onChange={setLineSuppliers}
                 lines={computed.filter(c => c.v).map(c => ({ key: c.v!.id, label: [c.p?.name, c.v!.color, c.v!.size === '-' ? '' : c.v!.size].filter(Boolean).join(' · ') }))} />

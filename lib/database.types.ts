@@ -1055,6 +1055,12 @@ export type Database = {
           },
         ]
       }
+      product_size_prices: {
+        Row: { company_id: string; product_id: string; size: string; purchase_price: number; updated_at: string }
+        Insert: { company_id: string; product_id: string; size: string; purchase_price: number; updated_at?: string }
+        Update: { company_id?: string; product_id?: string; size?: string; purchase_price?: number; updated_at?: string }
+        Relationships: []
+      }
       product_sizes: {
         Row: {
           barcode: string | null
@@ -5895,6 +5901,10 @@ export type Database = {
       }
     }
     Functions: {
+      set_product_size_prices: {
+        Args: { p_product_id: string; p_prices: Json }
+        Returns: undefined
+      }
       create_manual_sale_for_seller: {
         Args: { p_data: Json; p_seller_id: string }
         Returns: Json

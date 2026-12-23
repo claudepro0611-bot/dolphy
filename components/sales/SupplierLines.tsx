@@ -16,9 +16,9 @@ export interface LineSupplier { id: string; price: string }
 export type LineSuppliers = Record<string, LineSupplier>
 
 const DICT = {
-  uz: { title: 'Yetkazuvchi tanlang', addFirst: "Mahsulot qo'shing, har bir mahsulot uchun yetkazuvchini shu yerda tanlaysiz.", hint: "Tanlansa, olish narxi shu yetkazuvchining qarziga yoziladi. Tanlamasangiz, tovar o'zimizniki.", none: "Yetkazuvchi tanlanmagan (o'z tovarimiz)", price: 'Olish narxi', missing: 'Yetkazuvchi tanlangan mahsulotga olish narxini yozing' },
-  ru: { title: 'Выберите поставщика', addFirst: 'Добавьте товар, и здесь выберете поставщика для каждого товара.', hint: 'Если выбран, закупочная цена записывается в долг этому поставщику. Если нет, товар свой.', none: 'Поставщик не выбран (свой товар)', price: 'Цена закупки', missing: 'Укажите цену закупки для товара с поставщиком' },
-  en: { title: 'Choose a supplier', addFirst: 'Add a product and pick its supplier here, one per product.', hint: 'If chosen, the purchase price is added to that supplier\'s debt. If not, the goods are ours.', none: 'No supplier (own stock)', price: 'Purchase price', missing: 'Enter the purchase price for lines with a supplier' },
+  uz: { column: 'Yetkazuvchi', title: 'Yetkazuvchi tanlang', addFirst: "Mahsulot qo'shing, har bir mahsulot uchun yetkazuvchini shu yerda tanlaysiz.", hint: "Tanlansa, olish narxi shu yetkazuvchining qarziga yoziladi. Tanlamasangiz, tovar o'zimizniki.", none: "Yetkazuvchi tanlanmagan (o'z tovarimiz)", price: 'Olish narxi', missing: 'Yetkazuvchi tanlangan mahsulotga olish narxini yozing' },
+  ru: { column: 'Поставщик', title: 'Выберите поставщика', addFirst: 'Добавьте товар, и здесь выберете поставщика для каждого товара.', hint: 'Если выбран, закупочная цена записывается в долг этому поставщику. Если нет, товар свой.', none: 'Поставщик не выбран (свой товар)', price: 'Цена закупки', missing: 'Укажите цену закупки для товара с поставщиком' },
+  en: { column: 'Supplier', title: 'Choose a supplier', addFirst: 'Add a product and pick its supplier here, one per product.', hint: 'If chosen, the purchase price is added to that supplier\'s debt. If not, the goods are ours.', none: 'No supplier (own stock)', price: 'Purchase price', missing: 'Enter the purchase price for lines with a supplier' },
 }
 
 export function useSupplierText() {
@@ -89,6 +89,31 @@ export function SupplierLines({ suppliers, lines, value, onChange }: {
         )
       })}
       {supplierMissing(value, lines.map(l => l.key)) && <p className="text-xs text-red-600 dark:text-red-400">{tx.missing}</p>}
+    </div>
+  )
+}
+
+/** One line's supplier inside a table row: compact picker, and the price owed per unit once one is chosen. */
+export function SupplierCell({ suppliers, value, onChange }: {
+  suppliers: { id: string; name: string }[]
+  value: LineSupplier | undefined
+  onChange: (next: LineSupplier) => void
+}) {
+  const tx = useSupplierText()
+  if (suppliers.length === 0) return null
+  const options = [{ value: '', label: tx.none }, ...suppliers.map(s => ({ value: s.id, label: s.name }))]
+  const cur = value ?? { id: '', price: '' }
+  const missing = !!cur.id && !(Number(cur.price) > 0)
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="min-w-[150px] flex-1">
+        <SearchSelect options={options} value={cur.id} onChange={id => onChange({ ...cur, id })} placeholder={tx.none} />
+      </div>
+      {cur.id && (
+        <NumberInput value={cur.price} onChange={e => onChange({ ...cur, price: e.target.value })} placeholder={tx.price} aria-label={tx.price}
+          className={cn('h-9 w-24 shrink-0 rounded-lg border bg-white px-2 text-right text-sm tabular-nums outline-none focus:border-gray-400 dark:bg-gray-900',
+            missing ? 'border-red-300 dark:border-red-500/50' : 'border-gray-200 dark:border-gray-700')} />
+      )}
     </div>
   )
 }
