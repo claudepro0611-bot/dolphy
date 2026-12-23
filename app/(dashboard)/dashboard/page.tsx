@@ -41,6 +41,7 @@ import { Segmented } from '@/components/production/ProdKit'
 import { PRODUCTION_PERMISSION_KEYS, withDefaultPermissions, type Permissions } from '@/lib/permissions'
 import type { TranslationKey } from '@/lib/i18n/translations'
 import type { Transaction } from '@/lib/types'
+import { isServicePayout, type ExpenseWithCategory } from '@/lib/service-payout'
 
 // ─── constants ────────────────────────────────────────────────────────────────
 
@@ -516,14 +517,16 @@ function RetailDashboardPage() {
       d.setUTCDate(d.getUTCDate() + days)
       return d.toISOString().slice(0, 10)
     }
-    type ExpRow = { amount: number | string; date: string }
-    fetchAllRows<ExpRow>((a, b) => applyBranch(supabase.from('expenses').select('amount, date')
+    type ExpRow = { amount: number | string; date: string } & ExpenseWithCategory
+    fetchAllRows<ExpRow>((a, b) => applyBranch(supabase.from('expenses').select('amount, date, expense_categories(name)')
       .gte('date', shift(range.start, -1)).lte('date', `${shift(range.end, 1)}T23:59:59.999Z`))
       .order('id').range(a, b) as unknown as PromiseLike<{ data: ExpRow[] | null; error: unknown }>,
     ).then(({ data, error }) => {
       if (!active || error) return
       let sum = 0
       for (const r of data) {
+        // A service's executor payout is covered by the service money in the sale total: not an operating expense.
+        if (isServicePayout(r)) continue
         const day = businessDay(r.date)
         if (day >= range.start && day <= range.end) sum += Number(r.amount) || 0
       }

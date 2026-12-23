@@ -19,6 +19,7 @@ import { ReportPeriodFilterBar } from '@/components/reports/ReportPeriodFilterBa
 import { DonutChart, type DonutSlice } from '@/components/reports/DonutChart'
 import { businessDay } from '@/lib/utils/date'
 import { periodRange, bucketGranularity, buildBuckets, bucketKey, bucketLabel, type Period } from '@/lib/reports/period'
+import { isServicePayout, type ExpenseWithCategory } from '@/lib/service-payout'
 
 // ─── KPI card (same convention as dashboard/page.tsx's KpiCard/KpiIconBox
 // and customers/page.tsx's Karta tab KPI cards) ─────────────────────────────
@@ -121,7 +122,7 @@ interface ProductSizeRow {
   purchase_price: number | null
 }
 
-interface ExpenseRow {
+interface ExpenseRow extends ExpenseWithCategory {
   amount: number
   date: string
 }
@@ -229,7 +230,7 @@ export default function MoliyaReportPage() {
       // which are already branch-narrowed), so not branch-filtered.
       fetchAllRows<ProductSizeRow>((a, b) => supabase.from('product_sizes').select('id, purchase_price')
         .order('id').range(a, b) as unknown as Page<ProductSizeRow>),
-      fetchAllRows<ExpenseRow>((a, b) => applyBranch(supabase.from('expenses').select('amount, date')
+      fetchAllRows<ExpenseRow>((a, b) => applyBranch(supabase.from('expenses').select('amount, date, expense_categories(name)')
         .gte('date', from).lte('date', to)).order('id').range(a, b) as unknown as Page<ExpenseRow>),
       // All-time on purpose: the outstanding-debt card sums every given/repaid
       // row (per branch when one is active).
@@ -260,7 +261,8 @@ export default function MoliyaReportPage() {
       redeemRate: loyaltyConfigRes.data?.redeem_rate != null ? Number(loyaltyConfigRes.data.redeem_rate) : 0,
       brakEntries: brakRes.data,
       productSizes: sizesRes.data,
-      expenses: expensesRes.data,
+      // A service's executor payout is covered by the service money in the sale total: not an operating expense.
+      expenses: expensesRes.data.filter(e => !isServicePayout(e)),
       nasiyaTxns: nasiyaRes.data.filter(n => n.status !== 'cancelled'),
     }
     apply(data)

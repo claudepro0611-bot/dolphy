@@ -54,6 +54,7 @@ import {
 import { formatQty, isValidQty, roundQty } from '@/lib/qty'
 import { useSettings } from '@/lib/useSettings'
 import { useFeatures } from '@/lib/features'
+import { SaleServiceButton, SaleServiceRows, servicesInvalid, servicesPayload, servicesTotal, useSaleServiceOptions, useServiceText, type SaleServicesValue } from '@/components/sales/SaleServices'
 import { parseFatBatch } from '@/lib/fatBatch'
 import { DateInput } from '@/components/ui/date-input'
 type Client = SupabaseClient
@@ -199,6 +200,12 @@ export default function ManualSalePage() {
   const [lineSuppliers, setLineSuppliers] = useState<LineSuppliers>({})
   // "Olish narxi bilan" firms: supplier picked on each line, in place of the line discount.
   const supplierCol = buyPriceOnly && !editId && saleSuppliers.length > 0
+  // Module "Sotuvda xizmat": Dostavka / O'rnatib berish lines, paid in cash and paid out to the executor.
+  const serviceOptions = useSaleServiceOptions()
+  const serviceText = useServiceText()
+  const [services, setServices] = useState<SaleServicesValue>({})
+  const serviceOn = !editId && serviceOptions.length > 0
+  const servicesSum = serviceOn ? servicesTotal(services) : 0
   const [editSale, setEditSale] = useState<EditSale | null>(null)
   const [editLinesBuilt, setEditLinesBuilt] = useState(false)
   // "To'lov qabul qilish" from the saved-sale toast (customer of that sale).
@@ -541,7 +548,7 @@ export default function ManualSalePage() {
   const valid = canSell && !rpcMissing && !refsLoading && (!editId || editLinesBuilt) && !!date && !!time && !isFuture && !isTooOld && !!branchId
     && computed.length > 0 && computed.length <= MANUAL_SALE_MAX_LINES
     && computed.every(c => !!c.v && c.qtyValid && !c.over && c.priceValid && c.discValid)
-    && total > 0
+    && total > 0 && !(serviceOn && servicesInvalid(services))
   const invalidReason = valid ? undefined : !canSell ? t('sales.manual.noPermission') : rpcMissing ? t('sales.manual.notAvailable') : missingReason(t, [
     (!date || !time) && t('sales.manual.need.date'),
     isFuture && t('sales.manual.need.futureDate'),
@@ -555,10 +562,11 @@ export default function ManualSalePage() {
     computed.some(c => !c.priceValid) && t('sales.manual.need.price'),
     computed.some(c => !c.discValid) && t('sales.manual.need.discount'),
     computed.length > 0 && total <= 0 && t('sales.manual.need.total'),
+    serviceOn && servicesInvalid(services) && serviceText.amountMissing,
   ])
 
   function resetForm() {
-    setDate(localYmd()); setTime(nowHm()); setCustomerId(''); setLines([]); setNote('')
+    setDate(localYmd()); setTime(nowHm()); setCustomerId(''); setLines([]); setNote(''); setServices({})
     setPrefilled(false)
     focusRef.current = '[data-product-search] button'
   }
@@ -582,13 +590,16 @@ export default function ManualSalePage() {
         cash: round2(payNums.cash), card: round2(payNums.card), transfer: round2(payNums.transfer), debt: round2(payNums.debt),
       },
       note: note.trim() || null,
-    }
+      ...(serviceOn && Object.keys(services).length > 0 ? { services: servicesPayload(services) } : {}),
+    } as ManualSalePayload
     const { data, error } = editId
       ? await untypedRpc(createClient(), 'update_sale', { p_id: editId, p_data: payload })
       : sellerId
         ? await untypedRpc(createClient(), 'create_manual_sale_for_seller', { p_data: payload, p_seller_id: sellerId })
         : await untypedRpc(createClient(), MANUAL_SALE_RPC, { p_data: payload })
     setSaving(false)
+    if (/service_executor_missing/.test(error?.message ?? '')) { toast.error(serviceText.executorMissing); return }
+    if (/sale_has_services/.test(error?.message ?? '')) { toast.error(serviceText.hasServices); return }
     if (/supplier_sale_edit/.test(error?.message ?? '')) { toast.error("Yetkazuvchili sotuvni tahrirlab bo'lmaydi: o'chirib, qayta kiriting"); return }
     if (error && editId && /sale_has_returns|forbidden|period_locked|not_found/.test(error.message ?? '')) {
       toast.error(t(docEditErrorKey(error.message)))
@@ -770,7 +781,8 @@ export default function ManualSalePage() {
       <div className={prodCardCls}>
         <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 dark:border-gray-800 px-4 py-2.5">
           <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t('sales.manual.lines')}</h2>
-          <div className="ml-auto w-full sm:w-96" data-product-search>
+          {serviceOn && <div className="ml-auto"><SaleServiceButton options={serviceOptions} value={services} onChange={setServices} /></div>}
+          <div className={cn('w-full sm:w-96', !serviceOn && 'ml-auto')} data-product-search>
             <SearchSelect
               options={pickerOptions}
               value=""
@@ -894,6 +906,7 @@ export default function ManualSalePage() {
             </table>
           </div>
         )}
+        {serviceOn && <SaleServiceRows options={serviceOptions} value={services} onChange={setServices} />}
       </div>
 
       {/* Note + totals */}
@@ -912,7 +925,8 @@ export default function ManualSalePage() {
           <TotalsBox rows={[
             { label: t('sales.manual.subtotal'), value: formatPrice(subtotal) },
             ...(lineDiscounts > 0 ? [{ label: t('sales.manual.lineDiscounts'), value: `-${formatPrice(lineDiscounts)}` }] : []),
-            { label: t('sales.manual.total'), value: formatPrice(total), strong: true },
+            ...(servicesSum > 0 ? [{ label: serviceText.title, value: formatPrice(servicesSum) }] : []),
+            { label: t('sales.manual.total'), value: formatPrice(round2(total + servicesSum)), strong: true },
           ]} />
           {debtAfter !== null && total > 0 && (
             <p className="text-[12px] text-gray-500 dark:text-gray-400">
@@ -928,7 +942,7 @@ export default function ManualSalePage() {
         saving={saving}
         disabled={!valid}
         disabledReason={invalidReason}
-        total={{ label: t('sales.manual.total'), value: formatPrice(total) }}
+        total={{ label: t('sales.manual.total'), value: formatPrice(round2(total + servicesSum)) }}
       />
       <CustomerPaymentDialog open={payFor !== null} onOpenChange={o => { if (!o) setPayFor(null) }} customerId={payFor} />
     </div>

@@ -22,6 +22,7 @@ import { LabelSettingsCard } from '@/components/settings/LabelSettingsCard'
 import { CustomSizeSetsCard } from '@/components/sozlamalar/CustomSizeSets'
 import { DiscountLimitCard } from '@/components/settings/DiscountLimitCard'
 import { SettingRow } from '@/components/settings/SettingRow'
+import { ServiceExecutorsCard } from '@/components/settings/ServiceExecutorsCard'
 
 const segCls = (active: boolean) =>
   cn(
@@ -253,6 +254,7 @@ export default function SettingsPage() {
       {activeTab === 'sales' && (
         <div>
           {isOwner && <DiscountLimitCard />}
+          {isOwner && <ServiceExecutorsCard />}
           {isOwner && features.gifts && (
             <SettingRow title={t('settings.gift.title')} description={t('settings.gift.description')}>
               <div>
