@@ -30,6 +30,7 @@ const DEFAULT_FEATURES: Record<string, boolean> = {
   buy_price: false,
   sale_supplier: false,
   sale_service: false,
+  tile_visualizer: false,
 }
 
 // Last successful load, shared across every mount (Sidebar + each page) so

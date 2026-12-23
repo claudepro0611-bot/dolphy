@@ -14,7 +14,7 @@ import {
   Factory, Recycle, BookOpen, HandCoins, Banknote, Milk, Split, FileBarChart, PackageOpen, Tags, Undo2,
   Landmark, ReceiptText, ArrowRightLeft, Boxes, ShieldCheck, CalendarCheck, CalendarDays, History, PieChart,
   BadgeCheck, Search, Star, Eye, EyeOff, SlidersHorizontal, Scale,
-  Zap, type LucideIcon,
+  Zap, ImagePlus, type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
@@ -186,6 +186,7 @@ export const NAV_ITEMS: NavEntry[] = [
       { href: '/sotuvlar', labelKey: 'sidebar.sales', icon: Receipt, permKey: 'arxiv' },
       { href: '/qaytarishlar', labelKey: 'sidebar.returns', icon: RotateCcw, permKey: 'arxiv' },
       { href: '/tolovlar', labelKey: 'sidebar.payments', icon: CreditCard, permKey: 'arxiv' },
+      { href: '/kafel-vizualizatsiya', labelKey: 'sidebar.tileVisualizer', icon: ImagePlus, permKey: 'pos', featureKey: 'tile_visualizer' },
     ],
   },
   {

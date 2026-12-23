@@ -59,6 +59,7 @@ const ROUTE_PERMISSIONS: Record<string, PermissionKey> = {
   '/qaytarishlar': 'arxiv',
   // Qo'lda qaytarish (create_manual_return): 'arxiv' (parent) and 'pos', like the RPC.
   '/qaytarishlar/yangi': 'pos',
+  '/kafel-vizualizatsiya': 'pos',
   '/tolovlar': 'arxiv',
   '/customers': 'customers',
   '/reports': 'reports',
