@@ -1536,6 +1536,8 @@ export const translations = {
       qty: "Sotilgan",
       byProduct: "Tovar bo'yicha",
       byCategory: "Kategoriya bo'yicha",
+      seller: "Sotuvchi",
+      bySeller: "Sotuvchi bo'yicha",
     },
     profitReport: {
       title: "Foyda",
@@ -8859,6 +8861,8 @@ export const translations = {
       qty: "Продано",
       byProduct: "По товарам",
       byCategory: "По категориям",
+      seller: "Продавец",
+      bySeller: "По продавцам",
     },
     profitReport: {
       title: "Прибыль",
@@ -16180,6 +16184,8 @@ export const translations = {
       qty: "Sold",
       byProduct: "By item",
       byCategory: "By category",
+      seller: "Seller",
+      bySeller: "By seller",
     },
     profitReport: {
       title: "Profit",
