@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 import { readPageCache, writePageCache } from '@/lib/pageCache'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { usePageCrumb } from '@/hooks/usePageCrumb'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { sortSizes } from '@/lib/sizes'
 import type { WarehouseType } from '@/lib/warehouses'
@@ -65,6 +66,7 @@ export default function WarehouseDetailPage() {
   const id = params.id
 
   const [warehouse, setWarehouse] = useState<WarehouseRow | null>(null)
+  usePageCrumb(warehouse?.name)
   const [lines, setLines] = useState<Line[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<EditableWarehouse | null>(null)

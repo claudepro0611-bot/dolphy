@@ -39,6 +39,7 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 import { readPageCache, writePageCache } from '@/lib/pageCache'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { usePageCrumb } from '@/hooks/usePageCrumb'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { formatDate } from '@/lib/utils/formatters'
 import { localYmd } from '@/lib/utils/date'
@@ -53,7 +54,7 @@ import { SaleDetailDialog } from '@/components/sales/SaleDetailDialog'
 import { ReturnDetailDialog } from '@/components/sales/ReturnDetailDialog'
 import { PaymentDetailDialog, type PaymentDetail } from '@/components/sales/PaymentDetailDialog'
 import type { TranslationKey } from '@/lib/i18n/translations'
-import { DateInput } from '@/components/ui/date-input'
+import { DateRangeFilter } from '@/components/ui/date-range-filter'
 
 type Kind = 'sale' | 'salePay' | 'payment' | 'return' | 'refund' | 'nasiya'
 
@@ -144,11 +145,11 @@ export default function CustomerAktSverkaPage() {
   // otherwise the header switcher / RLS already narrows the data.
   const showBranchPicker = multiBranch && activeBranchId === null
 
-  const [draft, setDraft] = useState(() => ({ branch: '', ...monthToDate() }))
-  const [applied, setApplied] = useState(draft)
+  const [applied, setApplied] = useState(() => ({ branch: '', ...monthToDate() }))
   const branch = activeBranchId ?? (applied.branch || null)
 
   const [customer, setCustomer] = useState<{ id: string; name: string; branchId: string | null } | null>(null)
+  usePageCrumb(customer?.name)
   const [rows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [openSale, setOpenSale] = useState<string | null>(null)
@@ -454,26 +455,14 @@ export default function CustomerAktSverkaPage() {
           {showBranchPicker && (
             <label className="block">
               <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">{t('customerAkt.branch')}</span>
-              <select value={draft.branch} onChange={e => setDraft(d => ({ ...d, branch: e.target.value }))} className={cn(FIELD_CLS, 'w-52')}>
+              <select value={applied.branch} onChange={e => setApplied(d => ({ ...d, branch: e.target.value }))} className={cn(FIELD_CLS, 'w-52')}>
                 <option value="">{t('customerAkt.allBranches')}</option>
                 {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
             </label>
           )}
-          <label className="block">
-            <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">{t('customerAkt.dateFrom')}</span>
-            <DateInput value={draft.from} max={draft.to} onChange={e => setDraft(d => ({ ...d, from: e.target.value }))} className={FIELD_CLS} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs text-gray-500 dark:text-gray-400">{t('customerAkt.dateTo')}</span>
-            <DateInput value={draft.to} min={draft.from} onChange={e => setDraft(d => ({ ...d, to: e.target.value }))} className={FIELD_CLS} />
-          </label>
-          <button
-            onClick={() => setApplied({ ...draft, from: draft.from || '0000-01-01', to: draft.to || '9999-12-31' })}
-            className="h-9 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-gray-100 dark:hover:bg-white dark:text-gray-900 text-white px-4 text-sm font-medium transition-colors"
-          >
-            {t('customerAkt.apply')}
-          </button>
+          {/* Same range picker as the supplier reconciliation; applies on choice. */}
+          <DateRangeFilter value={applied.from === '0000-01-01' ? null : applied} onChange={r => setApplied(d => ({ ...d, from: r?.from ?? '0000-01-01', to: r?.to ?? '9999-12-31' }))} />
           {loading && <Loader2 className="mb-2 h-4 w-4 animate-spin text-gray-400" />}
           <span className="ml-auto self-center text-xs text-gray-400 dark:text-gray-500">{t('customerAkt.hint')}</span>
         </div>

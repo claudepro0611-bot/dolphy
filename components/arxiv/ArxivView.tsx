@@ -722,7 +722,14 @@ export function ArxivView({ tabs, title, actions }: { tabs: ArxivTab[]; title: T
                           <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatDateTime(s.started_at)}</td>
                           <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-gray-100">{s.cashier_name}</td>
                           {showBranchCol && <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">{shiftBranch(s)}</td>}
-                          <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 tabular-nums">{formatDuration(s.started_at, s.ended_at)}</td>
+                          <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 tabular-nums">
+                            {formatDuration(s.started_at, s.ended_at)}
+                            {(() => {
+                              // A shift left open overnight mixes two days into one report.
+                              const hours = Math.floor((new Date(s.ended_at ?? Date.now()).getTime() - new Date(s.started_at).getTime()) / 3600000)
+                              return hours >= 16 ? <span className="ml-2 rounded-full bg-amber-100 dark:bg-amber-500/10 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-400">{t('ux.longShift').replace('{n}', String(hours))}</span> : null
+                            })()}
+                          </td>
                           <td className="px-4 py-3 text-sm text-right text-gray-500 dark:text-gray-400 tabular-nums">{s.total_sales}</td>
                           <td className="px-4 py-3 text-sm text-right font-semibold text-gray-900 dark:text-gray-100 tabular-nums whitespace-nowrap">{formatPrice(s.total_amount)}</td>
                         </tr>

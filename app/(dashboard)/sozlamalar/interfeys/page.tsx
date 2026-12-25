@@ -71,7 +71,7 @@ export default function InterfacePrefsPage() {
   }
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="mx-auto space-y-5 max-w-3xl">
       <PageHeader title={t('prodShell.prefs.title')} subtitle={t('prodShell.prefs.subtitle')} />
 
       {productionEnabled && (

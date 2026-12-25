@@ -9,13 +9,15 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 import { formatDate } from '@/lib/utils/formatters'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { usePageCrumb } from '@/hooks/usePageCrumb'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { cn } from '@/lib/utils'
 import { SaleDetailDialog } from '@/components/sales/SaleDetailDialog'
 import { ManualSaleButton } from '@/components/sales/ManualSaleButton'
 import { useActiveBranchId, useBranchFilter } from '@/lib/session/useBranch'
 import { readPageCache, writePageCache } from '@/lib/pageCache'
-import { DateInput } from '@/components/ui/date-input'
+import { DateRangeFilter, type DateRangeValue } from '@/components/ui/date-range-filter'
+import { businessDay } from '@/lib/utils/date'
 
 const SALES_PAYMENT_FILTERS = ['Barchasi', 'Naqd', 'Karta', 'Click', 'Payme', 'Nasiya'] as const
 
@@ -26,8 +28,6 @@ const PILL_CLS = (active: boolean) =>
       ? 'bg-indigo-600 dark:bg-indigo-500 shadow-sm border border-indigo-600 dark:border-indigo-500 text-white'
       : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800',
   )
-
-const DATE_INPUT_CLS = 'h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-2.5 text-[13px] text-gray-700 dark:text-gray-300 outline-none focus:border-gray-400 dark:focus:border-gray-500 transition-colors'
 
 interface CustomerHeader {
   id: string
@@ -58,9 +58,9 @@ export default function SotuvTarixiPage() {
 
   const [loading, setLoading] = useState(true)
   const [customer, setCustomer] = useState<CustomerHeader | null>(null)
+  usePageCrumb(customer?.fullName)
   const [salesHistory, setSalesHistory] = useState<SalesHistoryRow[]>([])
-  const [salesDateFrom, setSalesDateFrom] = useState('')
-  const [salesDateTo, setSalesDateTo] = useState('')
+  const [range, setRange] = useState<DateRangeValue | null>(null)
   const [salesPaymentFilter, setSalesPaymentFilter] = useState<typeof SALES_PAYMENT_FILTERS[number]>('Barchasi')
 
   // ─── Sales-since-VIP history — moved as-is from customers/page.tsx's Karta
@@ -187,23 +187,24 @@ export default function SotuvTarixiPage() {
 
   const filteredSalesHistory = useMemo(() => {
     let list = salesHistory
-    if (salesDateFrom) list = list.filter(r => r.date >= salesDateFrom)
-    if (salesDateTo) list = list.filter(r => r.date <= salesDateTo)
+    // r.date is a timestamp: compare its shop day, or the last day drops out.
+    if (range) list = list.filter(r => { const d = businessDay(r.date); return d >= range.from && d <= range.to })
     if (salesPaymentFilter !== 'Barchasi') {
       list = salesPaymentFilter === 'Nasiya'
         ? list.filter(r => r.isNasiya)
         : list.filter(r => r.paymentMethod === salesPaymentFilter && !r.isNasiya)
     }
     return list
-  }, [salesHistory, salesDateFrom, salesDateTo, salesPaymentFilter])
+  }, [salesHistory, range, salesPaymentFilter])
 
   const salesTotals = useMemo(() => filteredSalesHistory.reduce((acc, r) => ({
     itemCount: acc.itemCount + r.itemCount,
     listPriceTotal: acc.listPriceTotal + r.listPriceTotal,
     discount: acc.discount + r.discount,
     paid: acc.paid + r.paid,
+    returned: acc.returned + (r.totalAmount - r.paid),
     balls: acc.balls + r.balls,
-  }), { itemCount: 0, listPriceTotal: 0, discount: 0, paid: 0, balls: 0 }), [filteredSalesHistory])
+  }), { itemCount: 0, listPriceTotal: 0, discount: 0, paid: 0, returned: 0, balls: 0 }), [filteredSalesHistory])
 
   return (
     <div className="space-y-6">
@@ -236,9 +237,7 @@ export default function SotuvTarixiPage() {
           {(
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <DateInput value={salesDateFrom} onChange={e => setSalesDateFrom(e.target.value)} className={DATE_INPUT_CLS} />
-                <span className="text-[12px] text-gray-400">—</span>
-                <DateInput value={salesDateTo} onChange={e => setSalesDateTo(e.target.value)} className={DATE_INPUT_CLS} />
+                <DateRangeFilter value={range} onChange={setRange} />
                 <div className="flex flex-wrap gap-1.5 sm:ml-auto">
                   {SALES_PAYMENT_FILTERS.map(f => (
                     <button key={f} onClick={() => setSalesPaymentFilter(f)} className={PILL_CLS(salesPaymentFilter === f)}>
@@ -256,7 +255,8 @@ export default function SotuvTarixiPage() {
                         <th className="px-3 py-2.5 text-center text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t('customers.karta.productsCount')}</th>
                         <th className="px-3 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t('customers.karta.listPrice')}</th>
                         <th className="px-3 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t('customers.karta.discount')}</th>
-                        <th className="px-3 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t('customers.karta.paid')}</th>
+                        <th className="px-3 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t('ux.saleReturned')}</th>
+                        <th className="px-3 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t('ux.saleAmount')}</th>
                         <th className="px-3 py-2.5 text-right text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t('customers.karta.ball')}</th>
                         <th className="px-3 py-2.5 text-left text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">{t('customers.karta.paymentType')}</th>
                       </tr>
@@ -264,7 +264,7 @@ export default function SotuvTarixiPage() {
                     <tbody>
                       {filteredSalesHistory.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="px-3 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
+                          <td colSpan={8} className="px-3 py-12 text-center text-sm text-gray-400 dark:text-gray-500">
                             {t('customers.karta.noSalesHistory')}
                           </td>
                         </tr>
@@ -272,11 +272,15 @@ export default function SotuvTarixiPage() {
                         <tr key={r.id} onClick={() => setOpenTx(r.id)} className="cursor-pointer border-b border-gray-100 dark:border-gray-800 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
                           <td className="px-3 py-2.5 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatDate(r.date)}</td>
                           <td className="px-3 py-2.5 text-sm text-center text-gray-700 dark:text-gray-300">{r.itemCount}</td>
-                          <td className="px-3 py-2.5 text-sm text-right tabular-nums text-gray-400 dark:text-gray-500 line-through whitespace-nowrap">
-                            {formatPrice(r.listPriceTotal)}
+                          <td className="px-3 py-2.5 text-sm text-right tabular-nums text-gray-400 dark:text-gray-500 whitespace-nowrap">
+                            <span className={cn(r.discount > 0 && 'line-through')}>
+                            {formatPrice(r.listPriceTotal)}</span>
                           </td>
                           <td className="px-3 py-2.5 text-sm text-right tabular-nums text-red-600 dark:text-red-400 whitespace-nowrap">
                             {r.discount > 0 ? `-${formatPrice(r.discount)}` : '—'}
+                          </td>
+                          <td className={cn('px-3 py-2.5 text-sm text-right tabular-nums whitespace-nowrap', r.totalAmount - r.paid > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400 dark:text-gray-500')}>
+                            {r.totalAmount - r.paid > 0 ? `-${formatPrice(r.totalAmount - r.paid)}` : '—'}
                           </td>
                           <td className="px-3 py-2.5 text-sm text-right font-medium tabular-nums text-gray-900 dark:text-gray-100 whitespace-nowrap">
                             {formatPrice(r.paid)}
@@ -303,6 +307,7 @@ export default function SotuvTarixiPage() {
                           <td className="px-3 py-2.5 text-sm text-center text-gray-900 dark:text-gray-100">{salesTotals.itemCount}</td>
                           <td className="px-3 py-2.5 text-sm text-right tabular-nums text-gray-900 dark:text-gray-100 whitespace-nowrap">{formatPrice(salesTotals.listPriceTotal)}</td>
                           <td className="px-3 py-2.5 text-sm text-right tabular-nums text-red-600 dark:text-red-400 whitespace-nowrap">{formatPrice(salesTotals.discount)}</td>
+                          <td className="px-3 py-2.5 text-sm text-right tabular-nums text-red-600 dark:text-red-400 whitespace-nowrap">{salesTotals.returned > 0 ? `-${formatPrice(salesTotals.returned)}` : '—'}</td>
                           <td className="px-3 py-2.5 text-sm text-right tabular-nums text-gray-900 dark:text-gray-100 whitespace-nowrap">{formatPrice(salesTotals.paid)}</td>
                           <td className="px-3 py-2.5 text-sm text-right tabular-nums text-gray-900 dark:text-gray-100">{salesTotals.balls}</td>
                           <td className="px-3 py-2.5" />

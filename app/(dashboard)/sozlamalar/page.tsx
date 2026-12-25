@@ -210,7 +210,7 @@ export default function SettingsPage() {
 
   return (
     // The label editor needs the full width; the other tabs keep a reading width.
-    <div className={activeTab === 'label' ? 'max-w-6xl' : 'max-w-4xl'}>
+    <div className={activeTab === 'label' ? 'mx-auto max-w-6xl' : 'mx-auto max-w-4xl'}>
       <h1 className="sr-only">{t('settings.title')}</h1>
       <p className="text-sm text-gray-400 dark:text-gray-500">{t('settings.subtitle')}</p>
 

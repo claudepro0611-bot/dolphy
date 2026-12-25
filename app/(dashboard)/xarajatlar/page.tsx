@@ -3,8 +3,8 @@
 import { NumberInput } from '@/components/ui/NumberInput'
 import { useState, useMemo, useCallback, useEffect } from 'react'
 import { localYmd } from '@/lib/utils/date'
-import { addDays } from '@/lib/reports/period'
-import { useToday } from '@/hooks/useToday'
+import { DateRangeFilter, type DateRangeValue } from '@/components/ui/date-range-filter'
+import { monthToDate, segBtnCls } from '@/components/reports/ReportKit'
 import { useRouter } from 'next/navigation'
 import { Plus, Trash2, Loader2 } from 'lucide-react'
 import { toast } from '@/lib/toast'
@@ -28,7 +28,6 @@ import { confirmAction } from '@/lib/confirm'
 import { DateInput } from '@/components/ui/date-input'
 
 const ITEMS_PER_PAGE = 50
-type Period = 'today' | 'week' | 'month' | 'year'
 type PaymentMethod = 'cash' | 'card' | 'transfer'
 
 const PAYMENT_LABELS: Record<PaymentMethod, string> = {
@@ -36,13 +35,6 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   card: 'Karta',
   transfer: "O'tkazma",
 }
-
-const PERIODS: [Period, string][] = [
-  ['today', 'Bugun'],
-  ['week', 'Bu hafta'],
-  ['month', 'Bu oy'],
-  ['year', 'Bu yil'],
-]
 
 const COLOR_PRESETS = [
   '#6366f1', '#22c55e', '#f59e0b', '#3b82f6', '#ec4899',
@@ -102,7 +94,8 @@ export default function XarajatlarPage() {
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [loading, setLoading] = useState(true)
-  const [period, setPeriod] = useState<Period>('month')
+  // null = whole history.
+  const [range, setRange] = useState<DateRangeValue | null>(monthToDate)
   const [page, setPage] = useState(1)
 
   const [isAddOpen, setIsAddOpen] = useState(false)
@@ -160,20 +153,14 @@ export default function XarajatlarPage() {
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  // expenses.date is a bare YYYY-MM-DD shop day: compare strings against the
-  // local today (new Date(e.date) is UTC midnight, which skewed the diffs).
-  const today = useToday()
+  // expenses.date is a bare YYYY-MM-DD shop day, so compare strings.
   const filtered = useMemo(() => {
-    if (!today) return []
-    const weekFrom = addDays(today, -6)
+    if (!range) return expenses
     return expenses.filter(e => {
       const d = e.date.slice(0, 10)
-      if (period === 'today') return d === today
-      if (period === 'week') return d >= weekFrom && d <= today
-      if (period === 'month') return d.slice(0, 7) === today.slice(0, 7)
-      return d.slice(0, 4) === today.slice(0, 4)
+      return d >= range.from && d <= range.to
     })
-  }, [expenses, period, today])
+  }, [expenses, range])
 
   const total = useMemo(() => filtered.reduce((s, e) => s + e.amount, 0), [filtered])
 
@@ -292,57 +279,31 @@ export default function XarajatlarPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="sr-only">Xarajatlar</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Do&apos;kon xarajatlarini kuzating</p>
+      <h1 className="sr-only">Xarajatlar</h1>
+
+      {/* Filter bar — same white card as the report pages */}
+      <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-sm p-4 flex flex-wrap items-center gap-2">
+        <div className="inline-flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
+          {([['xarajatlar', 'Xarajatlar'], ['kategoriyalar', 'Kategoriyalar']] as const).map(([key, label]) => (
+            <button key={key} onClick={() => setTab(key)} className={segBtnCls(tab === key)}>
+              {label}
+            </button>
+          ))}
         </div>
+        {tab === 'xarajatlar' && (
+          <DateRangeFilter value={range} onChange={r => { setRange(r); setPage(1) }} />
+        )}
         <button
           onClick={tab === 'xarajatlar' ? openAddExpense : openAddCategory}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+          className="ml-auto flex h-9 items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 text-sm font-medium transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
           {tab === 'xarajatlar' ? "Xarajat qo'shish" : 'Kategoriya qo\'shish'}
         </button>
       </div>
 
-      {/* Xarajatlar / Kategoriyalar tabs — same style as inventory's warehouse tabs */}
-      <div className="flex gap-2 mb-6">
-        {([['xarajatlar', 'Xarajatlar'], ['kategoriyalar', 'Kategoriyalar']] as const).map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            className={cn(
-              'rounded-lg px-4 py-2 text-sm font-medium transition-colors',
-              tab === key
-                ? 'bg-indigo-600 dark:bg-indigo-500 shadow-sm border border-indigo-600 dark:border-indigo-500 text-white'
-                : 'border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {tab === 'xarajatlar' ? (
         <>
-          <div className="inline-flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1 mb-6">
-            {PERIODS.map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => { setPeriod(key); setPage(1) }}
-                className={cn(
-                  'px-4 py-1.5 rounded-md text-sm font-medium transition-all',
-                  period === key
-                    ? 'bg-indigo-600 dark:bg-indigo-500 shadow-sm border border-indigo-600 dark:border-indigo-500 text-white'
-                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700',
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
           <div className="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800">
             <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800">
               <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">Xarajatlar ro&apos;yxati</h2>
@@ -401,6 +362,8 @@ export default function XarajatlarPage() {
                         <td className="px-6 py-4">
                           <button
                             onClick={() => deleteExpense(e.id)}
+                            title={t('docEdit.delete')}
+                            aria-label={t('docEdit.delete')}
                             className="text-gray-300 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -456,6 +419,8 @@ export default function XarajatlarPage() {
                     {count === 0 ? (
                       <button
                         onClick={() => deleteCategory(cat)}
+                        title={t('docEdit.delete')}
+                        aria-label={t('docEdit.delete')}
                         className="text-gray-300 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />

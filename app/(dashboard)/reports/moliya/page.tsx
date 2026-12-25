@@ -459,15 +459,13 @@ export default function MoliyaReportPage() {
   }, [buckets, filteredItems, txnDateById, loyaltyTxns, inRange, redeemRate, returnItems, returnDateById, filteredBrak, purchasePriceBySize, filteredExpenses, from, granularity, effectiveListPrice, returnUnitCost])
 
   // ─── Chart B: expense breakdown pie (period totals, already computed above) ─
-  // 5th slice color (returnsAmount) is a slate/gray tone — only 4 semantic
-  // colors (blue/emerald/amber/red) were specified for the 5 expense slices.
+  // Only real costs: discounts and returns are already taken out of net
+  // revenue, listing them here made them read as money spent.
   const expenseData = useMemo<DonutSlice[]>(() => ([
     { key: 'cogs', name: t('reports.moliya.pnl.cogs'), value: cogs, color: '#3A88C4' },
-    { key: 'discounts', name: t('reports.moliya.pnl.discounts'), value: discounts, color: '#f59e0b' },
     { key: 'brakLoss', name: t('reports.moliya.pnl.brakLoss'), value: brakLoss, color: '#ef4444' },
     { key: 'opex', name: t('reports.moliya.pnl.opex'), value: opex, color: '#059669' },
-    { key: 'returns', name: t('reports.moliya.pnl.returns'), value: returnsAmount, color: '#637A98' },
-  ].filter(s => s.value > 0)), [t, cogs, discounts, brakLoss, opex, returnsAmount])
+  ].filter(s => s.value > 0)), [t, cogs, brakLoss, opex])
 
   const axisColor = isDark ? '#A1A1AA' : '#637A98'
   const gridColor = isDark ? 'rgba(255,255,255,0.08)' : '#DDE6EF'

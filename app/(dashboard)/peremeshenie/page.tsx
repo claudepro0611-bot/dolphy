@@ -512,6 +512,9 @@ function CreateTransferDialog({
         )}
 
         <DialogFooter className="mt-2">
+          {(!tooFewWarehouses && (selectedList.length === 0 || fromId === toId)) && (
+            <p className="mr-auto self-center text-xs text-amber-600 dark:text-amber-400">{t('ux.missing').replace('{list}', [selectedList.length === 0 && t('ux.mItems'), fromId === toId && t('ux.mTwoWarehouses')].filter(Boolean).join(', '))}</p>
+          )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t('transfers.cancel')}</Button>
           {!tooFewWarehouses && (
             <Button onClick={submit} disabled={submitting || selectedList.length === 0 || fromId === toId} loading={submitting}>

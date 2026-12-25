@@ -38,11 +38,8 @@ export default function JamoaPage() {
     try {
       const data = await getTeamData()
       if ('error' in data) {
-        setError(data.error)
-        if (!errorToastShown.current) {
-          errorToastShown.current = true
-          toast.error(data.error)
-        }
+        // The card below carries the message; an English code in a toast over the header helped nobody.
+        setError(data.error === 'Unauthorized' ? t('ux.loadFailed') : data.error)
       } else {
         setError(null)
         errorToastShown.current = false
@@ -107,7 +104,10 @@ export default function JamoaPage() {
       {error && (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm py-16 text-center transition-colors">
           <AlertCircle className="h-8 w-8 text-amber-500 mb-3" />
-          <p className="text-sm text-gray-600 dark:text-gray-400">{error}</p>
+          <p className="max-w-md px-4 text-sm text-gray-600 dark:text-gray-400">{error}</p>
+          <button type="button" onClick={() => { void fetchData() }} className="mt-4 rounded-lg bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm font-medium text-white transition-colors">
+            {t('ux.retry')}
+          </button>
         </div>
       )}
 

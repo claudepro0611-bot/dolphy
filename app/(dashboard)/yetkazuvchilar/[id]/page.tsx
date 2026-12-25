@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 import { readPageCache, writePageCache } from '@/lib/pageCache'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { usePageCrumb } from '@/hooks/usePageCrumb'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { formatDate } from '@/lib/utils/formatters'
 import { cn } from '@/lib/utils'
@@ -63,6 +64,7 @@ export default function SupplierDetailPage() {
   const router = useRouter()
 
   const [supplier, setSupplier] = useState<Supplier | null>(null)
+  usePageCrumb(supplier?.name)
   const [entries, setEntries] = useState<EntryRow[]>([])
   const [payments, setPayments] = useState<PaymentRow[]>([])
   const [returns, setReturns] = useState<ReturnRow[]>([])

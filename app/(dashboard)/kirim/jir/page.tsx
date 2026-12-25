@@ -17,6 +17,7 @@ import { toast } from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { useSettings } from '@/lib/useSettings'
 import { localYmd } from '@/lib/utils/date'
 import { useWarehouseScope, branchAwareErrorKey } from '@/lib/branchStock'
 import { SearchSelect } from '@/components/ui/SearchSelect'
@@ -40,6 +41,11 @@ export default function FatKirimPage() {
   const { t } = useLanguage()
   const router = useRouter()
   const { scope, label: warehouseLabel } = useWarehouseScope()
+  // The menu already hides this dairy screen; a typed-in address must not open it either.
+  const { settings, loading: settingsLoading } = useSettings()
+  useEffect(() => {
+    if (!settingsLoading && !settings.retail.fatBatches) router.replace('/kirim')
+  }, [settingsLoading, settings.retail.fatBatches, router])
 
   const [products, setProducts] = useState<Product[]>([])
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
@@ -309,6 +315,9 @@ export default function FatKirimPage() {
           {' · '}{t('bulkKirim.sum')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{money(totalSum)} {getBaseCurrency() === 'USD' ? '$' : "so'm"}</b>
           {bad.length > 0 && <span className="ml-2 text-red-600">{t('bulkKirim.err.rows')}: {bad.length}</span>}
         </p>
+        {(!warehouseId || filled.length === 0) && (
+          <p className="ml-auto text-xs text-amber-600 dark:text-amber-400">{t('ux.missing').replace('{list}', [!warehouseId && t('ux.mWarehouse'), filled.length === 0 && t('ux.mProducts')].filter(Boolean).join(', '))}</p>
+        )}
         <button type="button" onClick={() => { void save() }} disabled={saving || filled.length === 0}
           className="inline-flex h-9 items-center gap-2 rounded-lg bg-slate-900 hover:bg-slate-800 px-5 text-sm font-medium text-white disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {t('common.save')}

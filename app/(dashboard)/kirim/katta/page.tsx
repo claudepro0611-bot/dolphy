@@ -749,6 +749,9 @@ export default function BulkKirimPage() {
           {' · '}{t('bulkKirim.sum')}: <b className="tabular-nums text-gray-900 dark:text-gray-100">{money(totalSum)} {getBaseCurrency() === 'USD' ? '$' : "so'm"}</b>
           {showErrors && problems.length > 0 && <span className="ml-2 text-red-600">{t('bulkKirim.err.rows')}: {problems.length}</span>}
         </p>
+        {(!warehouseId || used.length === 0) && (
+          <p className="ml-auto text-xs text-amber-600 dark:text-amber-400">{t('ux.missing').replace('{list}', [!warehouseId && t('ux.mWarehouse'), used.length === 0 && t('ux.mProducts')].filter(Boolean).join(', '))}</p>
+        )}
         <button type="button" onClick={() => { void save() }} disabled={saving || used.length === 0}
           className="inline-flex h-9 items-center gap-2 rounded-lg bg-slate-900 hover:bg-slate-800 px-5 text-sm font-medium text-white disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {t('common.save')}

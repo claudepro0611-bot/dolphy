@@ -15,6 +15,7 @@ import { toast } from '@/lib/toast'
 import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
+import { useLanguage } from '@/lib/i18n/LanguageContext'
 import { useWarehouseScope } from '@/lib/branchStock'
 import { confirmAction } from '@/lib/confirm'
 import { formatDate } from '@/lib/utils/formatters'
@@ -39,6 +40,7 @@ interface Draft { qty: Record<string, string>; product: Record<string, string>; 
 
 function IncomingDocsInner({ kind, backHref, backLabel }: { kind: 'retail' | 'prod'; backHref: string; backLabel: string }) {
   const tx = useFirmLinkText()
+  const { t } = useLanguage()
   const { formatPrice } = useCurrency()
   const { profile } = useSession()
   const { scope, label } = useWarehouseScope()
@@ -132,7 +134,7 @@ function IncomingDocsInner({ kind, backHref, backLabel }: { kind: 'retail' | 'pr
         {docs === null ? (
           <div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-gray-400" /></div>
         ) : shown.length === 0 ? (
-          <div className="flex h-40 flex-col items-center justify-center gap-2 text-sm text-gray-400"><Inbox className="h-6 w-6" />{tx.empty}</div>
+          <div className="flex h-40 flex-col items-center justify-center gap-2 text-sm text-gray-400"><Inbox className="h-6 w-6" />{tx.empty}<p className="max-w-sm px-4 text-center text-xs">{t('ux.incomingEmpty')}</p></div>
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {shown.map(d => {

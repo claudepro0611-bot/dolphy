@@ -48,6 +48,8 @@ async function requireCompanyOwner() {
     .single()
 
   if (error || !me) {
+    // Without this the real cause (bad service key, network) was invisible.
+    console.error('[jamoa/requireCompanyOwner] profile lookup failed', error?.code, error?.message)
     throw new Error('Unauthorized')
   }
 

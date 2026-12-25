@@ -16,6 +16,7 @@ import { ArrowDown, ArrowLeft, Loader2, Printer } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fetchAllByIds, fetchAllRows } from '@/lib/supabase/helpers'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { usePageCrumb } from '@/hooks/usePageCrumb'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { formatDate, formatDateTime } from '@/lib/utils/formatters'
 import { tashkentTime } from '@/lib/utils/date'
@@ -65,6 +66,7 @@ export default function AktSverkaPage() {
   const { formatPrice } = useCurrency()
 
   const [supplier, setSupplier] = useState<Supplier | null>(null)
+  usePageCrumb(supplier?.name)
   const [txs, setTxs] = useState<Tx[]>([])
   const [loading, setLoading] = useState(true)
   const [range, setRange] = useState<DateRangeValue | null>(monthToDate)
@@ -254,6 +256,8 @@ export default function AktSverkaPage() {
     adjustment: t('supplierAdjustment.typeLabel'),
   }
   const money = (n: number) => formatPrice(n)
+  // A column of dashes only takes width.
+  const hasAuthor = rows.some(r => r.author !== '—')
   // n is our position (pos()): + = in our favour, − = we owe.
   const balanceCls = (n: number) => (n < -0.5 ? 'text-red-600 dark:text-red-400' : n > 0.5 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-900 dark:text-gray-100')
 
@@ -380,7 +384,7 @@ export default function AktSverkaPage() {
                     <th className="px-4 py-3 text-right font-medium">{t('aktSverka.credit')}</th>
                     <th className="px-4 py-3 text-right font-medium whitespace-nowrap">{t('aktSverka.runningBalance')}</th>
                     <th className="px-4 py-3 text-left font-medium">{t('aktSverka.description')}</th>
-                    <th className="px-4 py-3 text-left font-medium">{t('aktSverka.author')}</th>
+                    {hasAuthor && <th className="px-4 py-3 text-left font-medium">{t('aktSverka.author')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -398,7 +402,7 @@ export default function AktSverkaPage() {
                       <td className="px-4 py-2.5 text-right tabular-nums whitespace-nowrap text-gray-900 dark:text-gray-100">{r.credit ? money(r.credit) : ''}</td>
                       <td className={cn('px-4 py-2.5 text-right tabular-nums whitespace-nowrap font-semibold', balanceCls(pos(r.balance)))}>{money(pos(r.balance))}</td>
                       <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">{r.description}</td>
-                      <td className="px-4 py-2.5 whitespace-nowrap text-gray-600 dark:text-gray-400">{r.author}</td>
+                      {hasAuthor && <td className="px-4 py-2.5 whitespace-nowrap text-gray-600 dark:text-gray-400">{r.author}</td>}
                     </tr>
                   ))}
                 </tbody>

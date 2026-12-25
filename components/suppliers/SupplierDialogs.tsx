@@ -430,10 +430,13 @@ export function SupplierPaymentDialog({
           </label>
         </div>
         <DialogFooter className="mt-2">
+          {(!supplierId || !(Number(amount) > 0)) && (
+            <p className="mr-auto self-center text-xs text-amber-600 dark:text-amber-400">{t('ux.missing').replace('{list}', [!supplierId && t('ux.mSupplier'), !(Number(amount) > 0) && t('ux.mAmount')].filter(Boolean).join(', '))}</p>
+          )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t('suppliersPage.cancel')}</Button>
           <Button
             onClick={save}
-            disabled={saving}
+            disabled={saving || !supplierId || !(Number(amount) > 0)}
             loading={saving}
             className={overpayArmed ? 'bg-red-600 hover:bg-red-700 text-white dark:bg-red-600 dark:hover:bg-red-700' : undefined}
           >

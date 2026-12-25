@@ -12,7 +12,8 @@ const DEFAULTS: StoredTableSettings = { density: 'compact', columns: [], filters
 function readStored(tableId: string): StoredTableSettings {
   try {
     const raw = window.localStorage.getItem(storageKey(tableId))
-    if (!raw) return DEFAULTS
+    // Nothing stored yet: on a phone the open filter panel pushed every row below the fold.
+    if (!raw) return window.innerWidth < 640 ? { ...DEFAULTS, filtersOpen: false } : DEFAULTS
     const p = JSON.parse(raw) as Partial<StoredTableSettings>
     const entries = (v: unknown): OrderEntry[] => Array.isArray(v)
       ? v.filter((e): e is OrderEntry => !!e && typeof e.id === 'string' && typeof e.visible === 'boolean')

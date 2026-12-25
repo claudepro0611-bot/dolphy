@@ -18,6 +18,7 @@ import { fetchAllRows } from '@/lib/supabase/helpers'
 import { formatDate, formatDateTime } from '@/lib/utils/formatters'
 import { localYmd } from '@/lib/utils/date'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { usePageCrumb } from '@/hooks/usePageCrumb'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { sortSizes, sizeLabel } from '@/lib/sizes'
 import { formatQty } from '@/lib/qty'
@@ -144,6 +145,7 @@ export default function StockCountDetailPage() {
 
   const [count, setCount] = useState<StockCountRow | null>(null)
   const [warehouse, setWarehouse] = useState<WarehouseRow | null>(null)
+  usePageCrumb(warehouse?.name)
   const [lines, setLines] = useState<Line[]>([])
   const [items, setItems] = useState<Map<string, ItemState>>(new Map())
   const [pending, setPending] = useState<Map<string, number>>(new Map())

@@ -67,7 +67,8 @@ export function ReportHeader({
 
 export function KpiGrid({ items }: { items: { label: string; value: string; icon: LucideIcon; tone?: 'positive' | 'negative' }[] }) {
   return (
-    <div className={cn('grid grid-cols-2 gap-4', items.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+    // flex, not a fixed grid: a 5th card used to sit alone beside an empty row.
+    <div className="flex flex-wrap gap-4 [&>*]:grow [&>*]:basis-[150px] sm:[&>*]:basis-[210px]">
       {items.map(k => (
         <div key={k.label} className="rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-50 dark:bg-gray-800">

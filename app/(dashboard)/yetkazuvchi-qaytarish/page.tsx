@@ -440,6 +440,9 @@ function CreateReturnDialog({
           </label>
         </div>
         <DialogFooter className="mt-2">
+          {(!supplierId || selectedList.length === 0) && (
+            <p className="mr-auto self-center text-xs text-amber-600 dark:text-amber-400">{t('ux.missing').replace('{list}', [!supplierId && t('ux.mSupplier'), selectedList.length === 0 && t('ux.mItems')].filter(Boolean).join(', '))}</p>
+          )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>{t('suppliersPage.cancel')}</Button>
           <Button onClick={submit} disabled={submitting || selectedList.length === 0 || !supplierId} loading={submitting}>{t('suppliersPage.save')}</Button>
         </DialogFooter>

@@ -183,7 +183,7 @@ export default function BrakPage() {
         </div>
         <Link
           href="/brak/yangi"
-          className="flex items-center gap-2 rounded-lg bg-red-500 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-red-600 transition-colors"
+          className="flex items-center gap-2 rounded-lg bg-slate-900 hover:bg-slate-800 px-3.5 py-2 text-[13px] font-medium text-white transition-colors"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('brak.addEntry')}
@@ -272,7 +272,7 @@ export default function BrakPage() {
                           <button onClick={() => openEdit(e)} title={t('brak.editTitle')} className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
-                          <button onClick={() => deleteEntry(e.id)} className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 dark:text-gray-500 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-500 dark:hover:text-red-400 transition-colors">
+                          <button onClick={() => deleteEntry(e.id)} title={t('docEdit.delete')} aria-label={t('docEdit.delete')} className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 dark:text-gray-500 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-500 dark:hover:text-red-400 transition-colors">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>

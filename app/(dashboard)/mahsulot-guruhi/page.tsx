@@ -242,12 +242,16 @@ export default function MahsulotGuruhlariPage() {
                       {canEditCatalog && <div className="flex items-center justify-center gap-1">
                         <button
                           onClick={() => openEdit(g)}
+                          title={t('docEdit.edit')}
+                          aria-label={t('docEdit.edit')}
                           className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => confirmDelete(g)}
+                          title={t('docEdit.delete')}
+                          aria-label={t('docEdit.delete')}
                           className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 dark:text-gray-500 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-500 dark:hover:text-red-400 transition-colors"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

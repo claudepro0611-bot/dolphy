@@ -17,6 +17,7 @@ import { PaymentModal } from '@/components/PaymentModal'
 import { ChangePasswordForm } from '@/components/sozlamalar/ChangePasswordForm'
 import { ChangeLoginForm } from '@/components/sozlamalar/ChangeLoginForm'
 import { BranchSwitcher } from '@/components/layout/BranchSwitcher'
+import { useCrumbLabel } from '@/hooks/usePageCrumb'
 import { NotificationBell } from '@/components/layout/NotificationBell'
 import { RetailStockBell } from '@/components/layout/RetailStockBell'
 import { useSettings } from '@/lib/useSettings'
@@ -75,6 +76,9 @@ function buildBreadcrumbTrail(pathname: string, t: (key: TranslationKey) => stri
     }
   }
 
+  // Reached by link only, so it has no menu entry to take the title from.
+  if (pathname === '/xaridlar') return [home, { label: t('ux.purchases'), href: '/xaridlar' }]
+
   return [home]
 }
 
@@ -102,6 +106,14 @@ export function Header({ onMenuClick }: HeaderProps) {
   if (pathname === '/dashboard' && isMultiBranch && breadcrumbTrail.length === 1) {
     const branchName = activeBranchId ? branches.find(b => b.id === activeBranchId)?.name : null
     breadcrumbTrail[0] = { label: branchName ?? t('branchReports.allBranches') }
+  }
+  // Detail pages add the record's name; the section crumb before it stays clickable.
+  const recordName = useCrumbLabel()
+  if (recordName && breadcrumbTrail.at(-1)?.href !== pathname) {
+    const last = breadcrumbTrail.at(-1)
+    // "Mijozlar > Mijozlar": the group and its page carry the same name.
+    if (breadcrumbTrail.at(-2)?.label === last?.label) breadcrumbTrail = [...breadcrumbTrail.slice(0, -2), last!]
+    breadcrumbTrail = [...breadcrumbTrail, { label: recordName }]
   }
   const companyName = company?.name || ''
   const userName = profile?.fullName || ''
@@ -135,7 +147,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   }
 
   const displayName = isSuperAdmin ? 'Super Admin' : (userName || companyName)
-  const initial = isSuperAdmin ? 'SA' : (displayName ? displayName.charAt(0).toUpperCase() : '')
+  const initial = isSuperAdmin ? 'SA' : (displayName ? (displayName.match(/[\p{L}\p{N}]/u)?.[0] ?? '').toUpperCase() : '')
 
   return (
     <header
@@ -247,7 +259,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           data-app-hide
           type="button"
           onClick={() => setTheme(isNight ? 'light' : 'dark')}
-          aria-label={isNight ? 'Day mode' : 'Night mode'}
+          aria-label={t(mounted && isNight ? 'ux.dayMode' : 'ux.nightMode')}
           className="hidden md:flex h-8 w-8 items-center justify-center rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
         >
           {mounted && (isNight
@@ -304,7 +316,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                         className={cn('rounded-md px-2.5 py-1 text-xs font-medium transition-colors', currency === c ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-500 dark:text-gray-400')}>{c}</button>
                     ))}
                   </div>
-                  <button type="button" onClick={() => setTheme(isNight ? 'light' : 'dark')} aria-label={isNight ? 'Day mode' : 'Night mode'}
+                  <button type="button" onClick={() => setTheme(isNight ? 'light' : 'dark')} aria-label={t(mounted && isNight ? 'ux.dayMode' : 'ux.nightMode')}
                     className="flex h-8 w-8 items-center justify-center rounded-md bg-gray-100 dark:bg-gray-800">
                     {mounted && (isNight ? <Sun className="h-4 w-4 text-gray-600 dark:text-gray-300" /> : <Moon className="h-4 w-4 text-gray-600 dark:text-gray-300" />)}
                   </button>

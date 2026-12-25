@@ -302,7 +302,9 @@ export default function MahsulotlarPage() {
   const [view, setView] = useState<'grid' | 'list'>('list')
   const [page, setPage] = useState(1)
 
-  const [filtersOpen, setFiltersOpen] = useState(true)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  // Phones: the wide table showed one column, cards show name, price and code.
+  useEffect(() => { if (window.innerWidth < 640) setView('grid') }, [])
   const [draftFilters, setDraftFilters] = useState<ListFilters>(emptyFilters)
   const [filters, setFilters] = useState<ListFilters>(emptyFilters)
   // ?name= prefill (header low-stock bell links here). Read once on mount.
@@ -942,9 +944,6 @@ export default function MahsulotlarPage() {
             <button type="submit" className="flex h-9 items-center rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white px-4 text-[13px] font-medium text-white dark:text-slate-900 transition-colors">
               {t('products.list.apply')}
             </button>
-            <button type="button" onClick={resetFilters} className="h-9 rounded-lg px-3 text-[13px] font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-              {t('products.list.clear')}
-            </button>
           </div>
         </form>
       )}
@@ -1064,6 +1063,7 @@ export default function MahsulotlarPage() {
                             </div>
                           )}
                           <div className="min-w-0 max-w-72">
+                            <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{p.name}</p>
                             {brandsOn && p.brand && <p className="truncate text-[11px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">{p.brand}</p>}
                             {(() => {
                               const codes = p.barcode ? [p.barcode] : (variantBarcodes.get(p.id) ?? []).map(v => v.barcode)
@@ -1074,7 +1074,6 @@ export default function MahsulotlarPage() {
                               ) : null
                             })()}
                             {countriesOn && p.country && <p className="flex items-center gap-1 truncate text-[11px] text-gray-400 dark:text-gray-500"><Flag code={p.country} className="h-2.5 w-3.5" /> {countryName(p.country, language)}</p>}
-                            <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{p.name}</p>
                             <AliasesLine aliases={p.aliases} />
                             {note && <p className="truncate text-xs text-gray-400 dark:text-gray-500 mt-0.5">{note}</p>}
                           </div>

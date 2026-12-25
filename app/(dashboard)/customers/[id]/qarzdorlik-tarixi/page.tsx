@@ -15,6 +15,7 @@ import { createClient } from '@/lib/supabase/client'
 import { fetchAllRows } from '@/lib/supabase/helpers'
 import { formatDate } from '@/lib/utils/formatters'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { usePageCrumb } from '@/hooks/usePageCrumb'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { cn } from '@/lib/utils'
 import { NasiyaDetailDialog, SaleDetailDialog, type NasiyaMove } from '@/components/sales/SaleDetailDialog'
@@ -54,6 +55,7 @@ export default function QarzdorlikTarixiPage() {
 
   const [loading, setLoading] = useState(true)
   const [customer, setCustomer] = useState<CustomerHeader | null>(null)
+  usePageCrumb(customer?.fullName)
   const [nasiyaBalance, setNasiyaBalance] = useState(0)
   const [nasiyaHistory, setNasiyaHistory] = useState<NasiyaTxnRow[]>([])
   const [openMove, setOpenMove] = useState<NasiyaMove | null>(null)
@@ -246,7 +248,7 @@ export default function QarzdorlikTarixiPage() {
                               ? 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400'
                               : 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400',
                           )}>
-                            {r.type === 'given' ? t('customers.karta.given') : t('customers.karta.repaid')}
+                            {r.type === 'given' ? t('customers.karta.given') : t(r.payment_method ? 'ux.debtPayment' : 'ux.goodsReturn')}
                           </span>
                           {r.status === 'cancelled' && <CancelledBadge />}
                         </span>
@@ -254,7 +256,7 @@ export default function QarzdorlikTarixiPage() {
                       <td className={cn('px-3 py-2.5 text-sm text-right font-medium tabular-nums', r.status === 'cancelled' ? 'text-gray-400 dark:text-gray-500 line-through' : 'text-gray-900 dark:text-gray-100')}>
                         {formatPrice(Number(r.amount))}
                       </td>
-                      <td className="px-3 py-2.5 text-sm">{r.type === 'repaid' ? <PaymentMethodLabel method={r.payment_method} /> : <span className="text-gray-400 dark:text-gray-500">—</span>}</td>
+                      <td className="px-3 py-2.5 text-sm">{r.type === 'repaid' && r.payment_method ? <PaymentMethodLabel method={r.payment_method} /> : <span className="text-gray-400 dark:text-gray-500">—</span>}</td>
                       <td className="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300">{[r.note, r.status === 'cancelled' ? r.cancel_note : null].filter(Boolean).join(' · ') || '—'}</td>
                       {canCancel && (
                         <td className="px-3 py-2 text-right">

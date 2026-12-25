@@ -397,8 +397,15 @@ export const SETTINGS_NAV_ITEM: NavEntry = {
   href: '/sozlamalar', labelKey: 'sidebar.settings', icon: Settings, permKey: 'sozlamalar',
 }
 
+const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/')
+
 function isActive(pathname: string, href: string, exact = false) {
-  return pathname === href || (!exact && pathname.startsWith(href + '/'))
+  if (pathname === href) return true
+  if (exact || !under(pathname, href)) return false
+  // A more specific menu entry wins: /sotuvlar/tezkor must not light "Sotuvlar" too.
+  return ![...NAV_ITEMS, ...PRODUCTION_NAV_ITEMS, ...DISTRIBUTION_ITEMS]
+    .flatMap(i => [i, ...(i.children ?? [])])
+    .some(i => i.href.length > href.length && i.href.startsWith(href + '/') && under(pathname, i.href))
 }
 
 function groupActive(pathname: string, item: NavEntry) {

@@ -11,6 +11,7 @@ import { useParams } from 'next/navigation'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/lib/i18n/LanguageContext'
+import { usePageCrumb } from '@/hooks/usePageCrumb'
 import { useCurrency } from '@/lib/currency/CurrencyContext'
 import { formatDate, formatPhone } from '@/lib/utils/formatters'
 import { cn } from '@/lib/utils'
@@ -70,6 +71,7 @@ export default function CustomerDetailPage() {
 
   const [loading, setLoading] = useState(true)
   const [customer, setCustomer] = useState<CustomerRow | null>(null)
+  usePageCrumb(customer?.full_name)
   const [priceList, setPriceList] = useState<string | null>(null)
   const [balance, setBalance] = useState(0)
   const [loyalty, setLoyalty] = useState<number | null>(null)

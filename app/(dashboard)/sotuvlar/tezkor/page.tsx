@@ -105,7 +105,7 @@ export default function QuickSalePage() {
       }))
       const whs = wh.data ?? []
       setWarehouses(whs)
-      if (whs.length === 1) setWarehouseId(whs[0].id)
+      if (whs.length > 0) setWarehouseId(cur => cur || whs[0].id)
       setCustomers(cu.data.map(c => ({ id: c.id, name: c.full_name, phone: c.phone ?? '', priceListId: c.price_list_id })))
       setLists(((pl.data ?? []) as PriceListRow[]).map(mapPriceList))
       setOverrides(new Map(pli.data.map(i => [`${i.price_list_id}|${i.product_size_id}`, Number(i.price)])))
@@ -384,6 +384,11 @@ export default function QuickSalePage() {
           <p className="text-2xl sm:text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-100">{formatPrice(total)}</p>
         </div>
         <div className="grid w-full grid-cols-[1fr_2fr] gap-2 sm:flex sm:w-auto sm:items-center">
+          {(!warehouseId || filled.length === 0) && (
+            <p className="col-span-2 text-xs text-amber-600 dark:text-amber-400">
+              {t('ux.missing').replace('{list}', [!warehouseId && t('ux.mWarehouse'), filled.length === 0 && t('ux.mItems')].filter(Boolean).join(', '))}
+            </p>
+          )}
           <Link href="/sotuvlar" className="flex h-12 items-center justify-center sm:h-auto rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
             {t('common.cancel')}
           </Link>

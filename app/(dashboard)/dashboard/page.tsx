@@ -234,7 +234,7 @@ function TodaySalesCard({ title, count, revenue, prevCount, changeLabel, isPendi
           <p className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100 tabular-nums [overflow-wrap:anywhere] leading-tight">{count} {t('dashboard.unitsSuffix')}</p>
           <div className="flex items-center gap-2 mt-1">
             {prevCount > 0 && <TrendBadge value={changeVal} />}
-            <p className="text-xs text-gray-400 dark:text-gray-500">{changeLabel}</p>
+            {prevCount > 0 && <p className="text-xs text-gray-400 dark:text-gray-500">{changeLabel}</p>}
           </div>
           <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 tabular-nums">{formatPrice(revenue)}</p>
         </>
@@ -247,14 +247,16 @@ function TodaySalesCard({ title, count, revenue, prevCount, changeLabel, isPendi
 
 function NetProfitCard({ amount, isPending }: { amount: number; isPending?: boolean }) {
   const { formatPrice } = useCurrency()
+  // A loss must not look like a success: red instead of the brand gradient.
+  const loss = !isPending && amount < 0
   return (
-    <div className={KPI_HERO_CARD_CLS} style={{ background: 'var(--acc-gradient)' }}>
+    <div className={cn(KPI_HERO_CARD_CLS, loss && 'bg-red-600 dark:bg-red-700')} style={loss ? undefined : { background: 'var(--acc-gradient)' }}>
       <p className="text-[15px] font-medium text-white/80 mb-1.5">Sof foyda</p>
       {isPending ? (
         <Skeleton className="h-[22px] w-24" />
       ) : (
         <p className="text-base sm:text-lg font-semibold tabular-nums [overflow-wrap:anywhere] leading-tight text-white">
-          {formatPrice(amount)}
+          {formatPrice(Math.abs(amount) >= 1000 ? Math.round(amount) : amount)}
         </p>
       )}
     </div>
@@ -535,6 +537,32 @@ function RetailDashboardPage() {
     return () => { active = false }
   }, [range.start, range.end, applyBranch])
 
+  // Write-off (spisaniya) loss of the period, same rule as reports/moliya: without
+  // it "Sof foyda" here and there differed by exactly this amount.
+  const [periodLoss, setPeriodLoss] = useState(0)
+  useEffect(() => {
+    let active = true
+    const supabase = createClient()
+    type Brak = { quantity: number | string; purchase_price: number | string | null; product_size_id: string | null }
+    ;(async () => {
+      const { data, error } = await fetchAllRows<Brak>((a, b) => applyBranch(supabase.from('stock_out_entries')
+        .select('quantity, date, product_size_id, purchase_price')
+        .eq('entry_type', 'brak').gte('date', range.start).lte('date', range.end))
+        .order('id').range(a, b) as unknown as PromiseLike<{ data: Brak[] | null; error: unknown }>)
+      if (!active || error) return
+      // Old rows carry no price of their own: take the variant's purchase price.
+      const ids = data.filter(r => r.purchase_price == null && r.product_size_id).map(r => r.product_size_id as string)
+      const prices = new Map<string, number>()
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data: sizes } = await supabase.from('product_sizes').select('id, purchase_price').in('id', ids.slice(i, i + 200))
+        for (const s of sizes ?? []) prices.set(s.id, Number(s.purchase_price ?? 0))
+      }
+      if (!active) return
+      setPeriodLoss(data.reduce((s, r) => s + Number(r.quantity) * (r.purchase_price != null ? Number(r.purchase_price) : prices.get(r.product_size_id ?? '') ?? 0), 0))
+    })()
+    return () => { active = false }
+  }, [range.start, range.end, applyBranch])
+
   // Warehouse state right now (not the period): what the stock on hand cost
   // and what it would bring at today's selling prices.
   //   cost   = Σ stock × purchase price (weighted average)
@@ -596,14 +624,14 @@ function RetailDashboardPage() {
 
   // Sof foyda (net profit) = gross line-item sales minus COGS minus the
   // period's expenses (xarajatlar):
-  //   SUM(price * quantity) - SUM(purchase_price * quantity) - SUM(expenses.amount)
+  //   SUM(price * quantity) - SUM(purchase_price * quantity) - SUM(expenses.amount) - write-off loss
   // Note: unlike curRevenue (tx.totalAmount = net_amount, already adjusted for
   // returns), curGrossSales is the raw line-item total and does not net out
   // returns the same way — for periods with returns, this KPI and the revenue
   // KPI cards are on slightly different bases.
   const curGrossSales = agg.gross
   const curCOGS = agg.cogs
-  const netProfit = curGrossSales - curCOGS - periodExpenses
+  const netProfit = curGrossSales - curCOGS - periodExpenses - periodLoss
 
   // "By branch" breakdown — owner/admin on "All branches" in a multi-branch
   // company only. Same bases as the KPI cards above (revenue = net_amount,
@@ -746,13 +774,13 @@ function RetailDashboardPage() {
 
       {/* KPI cards */}
       {(config.showMonthlyRevenue || config.showTotalSales || config.showLowStock || config.showMonthlyGoal || config.showTodaySales) && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-4 items-stretch">
+        <div className="flex flex-wrap gap-4 items-stretch [&>*]:grow [&>*]:basis-[150px] sm:[&>*]:basis-[210px]">
           {config.showMonthlyRevenue && (
             <KpiCard
               title={t(`dashboard.periodLabels.revenue.${period}`)}
               value={formatPrice(curRevenue)}
               change={pct(curRevenue, prvRevenue)}
-              changeLabel={t('dashboard.vsPrevPeriod')}
+              changeLabel={pct(curRevenue, prvRevenue) === null ? '' : t('dashboard.vsPrevPeriod')}
               icon={Wallet}
               isPending={isPending}
             />
@@ -763,7 +791,7 @@ function RetailDashboardPage() {
               title={t('dashboard.kpi.sales')}
               value={`${agg.cur.count} ${t('dashboard.unitsSuffix')}`}
               change={pct(agg.cur.count, agg.prev.count)}
-              changeLabel={t('dashboard.vsPrevPeriod')}
+              changeLabel={pct(agg.cur.count, agg.prev.count) === null ? '' : t('dashboard.vsPrevPeriod')}
               icon={ShoppingBag}
               isPending={isPending}
             />
@@ -786,7 +814,7 @@ function RetailDashboardPage() {
           />
           {config.showLowStock && <LowStockCard count={lowStockCount2} isPending={isPending} />}
           {config.showMonthlyGoal && <MonthlyGoalCard current={curRevenue} goal={monthlyGoal} isPending={isPending} />}
-          {config.showTodaySales && (
+          {config.showTodaySales && !config.showTotalSales && (
             <TodaySalesCard
               title={t(`dashboard.periodLabels.sales.${period}`)}
               count={agg.cur.count}

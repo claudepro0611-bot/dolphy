@@ -165,7 +165,32 @@ export function DataTable<T>({
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Phones: one card per row, a wide table showed only its first two columns. */}
+            <ul className="divide-y divide-gray-100 dark:divide-gray-800 sm:hidden">
+              {paged.map(row => {
+                const id = getRowId(row)
+                const clickable = !!onRowClick && (isRowClickable ? isRowClickable(row) : true)
+                const [head, ...rest] = visibleCols
+                return (
+                  <li key={id} onClick={clickable ? () => onRowClick!(row) : undefined} className={cn('px-4 py-3 text-sm', clickable && 'cursor-pointer', rowClassName?.(row))}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 font-medium text-gray-900 dark:text-gray-100">{head?.render(row)}</div>
+                      {actions && <div className="flex shrink-0 items-center gap-0.5" onClick={e => e.stopPropagation()}>{actions(row)}</div>}
+                    </div>
+                    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                      {rest.map(c => (
+                        <div key={c.id} className="min-w-0">
+                          <dt className="text-xs text-gray-400 dark:text-gray-500">{c.label}</dt>
+                          <dd className="truncate text-gray-700 dark:text-gray-300">{c.render(row)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                )
+              })}
+            </ul>
+
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm">
                 <thead className="bg-gray-50/70 dark:bg-gray-800/40">
                   <tr className="border-b border-gray-100 dark:border-gray-800 text-gray-500 dark:text-gray-400">
@@ -199,7 +224,7 @@ export function DataTable<T>({
                         </th>
                       )
                     })}
-                    {actions && <th className={cn('font-medium text-right whitespace-nowrap', HEAD_PAD[density])}>{t('dataTable.actions')}</th>}
+                    {actions && <th className={cn('sticky right-0 bg-gray-50 dark:bg-gray-800 font-medium text-right whitespace-nowrap', HEAD_PAD[density])}>{t('dataTable.actions')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -235,7 +260,7 @@ export function DataTable<T>({
                           )
                         })}
                         {actions && (
-                          <td className={cn('text-right whitespace-nowrap', CELL_PAD[density], 'py-1')} onClick={e => e.stopPropagation()}>
+                          <td className={cn('sticky right-0 bg-white dark:bg-gray-900 text-right whitespace-nowrap', CELL_PAD[density], 'py-1')} onClick={e => e.stopPropagation()}>
                             <div className="inline-flex items-center justify-end gap-0.5">{actions(row)}</div>
                           </td>
                         )}
@@ -354,7 +379,7 @@ export function RowActionButton({ kind, label, onClick, disabled }: { kind: keyo
       className={cn(
         'flex h-7 w-7 items-center justify-center rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
         kind === 'delete'
-          ? 'text-red-500 hover:bg-red-50 hover:text-red-600 dark:text-red-400 dark:hover:bg-red-500/10 dark:hover:text-red-300'
+          ? 'ml-3 text-red-500 hover:bg-red-50 hover:text-red-600 dark:text-red-400 dark:hover:bg-red-500/10 dark:hover:text-red-300'
           : 'text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-100',
       )}
     >
