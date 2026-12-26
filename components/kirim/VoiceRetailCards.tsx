@@ -338,7 +338,7 @@ export function RetailSaleCard({ command, missing, confidence, catalog, onCancel
     const price = numIn(l.price)
     const priceValid = Number.isFinite(price) && price >= 0
     const over = !!v && (qtyByVariant.get(v.id) ?? 0) > v.stock
-    return { ...l, qtyRaw: l.qty, v, qty, qtyValid, price, priceValid, over, total: qtyValid && priceValid ? round2(qty * round2(price)) : 0 }
+    return { ...l, qtyRaw: l.qty, priceRaw: l.price, v, qty, qtyValid, price, priceValid, over, total: qtyValid && priceValid ? round2(qty * round2(price)) : 0 }
   })
   const total = round2(computed.reduce((s, c) => s + c.total, 0))
   const payment: PaymentSplit = payMode === 'split'
@@ -462,7 +462,7 @@ export function RetailSaleCard({ command, missing, confidence, catalog, onCancel
               <NumberInput inputMode="decimal" value={c.qtyRaw} onChange={e => patch(c.key, { qty: e.target.value })} placeholder="0" aria-label={t('voice.card.qty')}
                 className={cn(prodFieldCls, 'text-right tabular-nums', (c.over || (c.qtyRaw.trim() !== '' && !c.qtyValid)) && 'border-red-300 dark:border-red-500/50')} />
               <div>
-                <NumberInput inputMode="decimal" value={c.price} onChange={e => patch(c.key, { price: e.target.value })} placeholder="0" aria-label={t('voice.card.price')} className={cn(prodFieldCls, 'text-right tabular-nums')} />
+                <NumberInput inputMode="decimal" value={c.priceRaw} onChange={e => patch(c.key, { price: e.target.value })} placeholder="0" aria-label={t('voice.card.price')} className={cn(prodFieldCls, 'text-right tabular-nums')} />
                 {c.v && c.priceValid && round2(c.price) !== round2(c.v.price) && (
                   <button type="button" onClick={() => patch(c.key, { price: String(c.v!.price) })}
                     className="mt-1 block w-full text-right text-[12px] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">

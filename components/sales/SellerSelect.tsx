@@ -12,11 +12,13 @@ import { cn } from '@/lib/utils'
 
 interface Seller { id: string; name: string; percent: number | null }
 
-export function SellerSelect({ value, onChange, className }: {
+export function SellerSelect({ value, onChange, className, always }: {
   /** '' = the person ringing the sale up. */
   value: string
   onChange: (id: string) => void
   className?: string
+  /** Show even when no seller has a percent. */
+  always?: boolean
 }) {
   const { t } = useLanguage()
   const { profile } = useSession()
@@ -38,7 +40,7 @@ export function SellerSelect({ value, onChange, className }: {
     return () => { alive = false }
   }, [canChoose])
 
-  if (!canChoose || !sellers.some(s => s.percent != null)) return null
+  if (!canChoose || !(always ? sellers.length : sellers.some(s => s.percent != null))) return null
 
   return (
     <div className={className}>

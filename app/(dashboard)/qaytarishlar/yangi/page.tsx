@@ -1,6 +1,8 @@
 'use client'
 
 import { NumberInput } from '@/components/ui/NumberInput'
+import { sizeLabel } from '@/lib/sizes'
+import { useProductUnits } from '@/lib/useProductUnits'
 // Qo'lda qaytarish: a retail return entered from the back office without a
 // sale / receipt. Date + time (default now), branch (owner/admin on "All
 // branches" in a multi-branch firm), optional customer with the current nasiya
@@ -82,7 +84,9 @@ function addDaysYmd(ymd: string, days: number): string {
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`
 }
 
-const variantLabel = (v: Variant) => [v.size, v.color].filter(Boolean).join(' · ')
+const variantLabel = (v: Variant) => [sizeLabel(v.size), v.color].filter(Boolean).join(' · ')
+/** One variant with neither size nor colour (piece goods): nothing to choose. */
+const isPlain = (vs: Variant[]) => vs.length === 1 && !variantLabel(vs[0])
 
 let lineSeq = 0
 const newKey = () => `r${Date.now().toString(36)}${(lineSeq++).toString(36)}`
@@ -106,6 +110,7 @@ export default function ManualReturnPage() {
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const [pickedBranchId, setPickedBranchId] = useState('')
+  const { labelOf: unitOfProduct } = useProductUnits()
   const [customerId, setCustomerId] = useState('')
   const [refundMethod, setRefundMethod] = useState<RefundMethod>('cash')
   const [lines, setLines] = useState<Line[]>([])
@@ -332,7 +337,7 @@ export default function ManualReturnPage() {
     const price = numIn(l.price)
     const priceValid = Number.isFinite(price) && price >= 0
     const total = qtyValid && priceValid ? round2(round2(price) * qty) : 0
-    return { ...l, v, p, qty, qtyValid, price, priceValid, total }
+    return { ...l, qtyRaw: l.qty, priceRaw: l.price, v, p, qty, qtyValid, price, priceValid, total }
   })
   const total = round2(computed.reduce((s, c) => s + c.total, 0))
   const totalQty = computed.reduce((s, c) => s + (c.qtyValid ? c.qty : 0), 0)
@@ -537,7 +542,9 @@ export default function ManualReturnPage() {
                   <tr key={c.key} className="border-b border-gray-50 dark:border-gray-800/60 last:border-0 align-top">
                     <td className={cn(tdCls, 'min-w-[180px] pt-4 text-gray-900 dark:text-gray-100')}>{c.p?.name ?? '—'}</td>
                     <td className={cn(tdCls, 'min-w-[170px]')}>
-                      <select
+                      {c.p && isPlain(c.p.variants) && c.v ? (
+                        <span className="block pt-2 text-sm text-gray-700 dark:text-gray-300">{unitOfProduct(c.productId)}</span>
+                      ) : <select
                         data-line-size={c.key}
                         value={c.variantId}
                         onChange={e => pickSize(c.key, e.target.value)}
@@ -545,15 +552,15 @@ export default function ManualReturnPage() {
                       >
                         <option value="" disabled>{t('sales.manual.pickSize')}</option>
                         {(c.p?.variants ?? []).map(v => (
-                          <option key={v.id} value={v.id}>{variantLabel(v) || '—'}</option>
+                          <option key={v.id} value={v.id}>{variantLabel(v) || unitOfProduct(c.productId)}</option>
                         ))}
-                      </select>
+                      </select>}
                     </td>
                     <td className={cn(tdCls, 'w-24')}>
                       <NumberInput
                         data-line-qty={c.key}
                         inputMode="decimal"
-                        value={c.qty}
+                        value={c.qtyRaw}
                         onChange={e => patchLine(c.key, { qty: e.target.value })}
                         className={cn(prodFieldCls, 'text-right tabular-nums', !c.qtyValid && 'border-red-300 dark:border-red-500/50')}
                       />
@@ -561,7 +568,7 @@ export default function ManualReturnPage() {
                     <td className={cn(tdCls, 'w-36')}>
                       <NumberInput
                         inputMode="decimal"
-                        value={c.price}
+                        value={c.priceRaw}
                         onChange={e => patchLine(c.key, { price: e.target.value })}
                         className={cn(prodFieldCls, 'text-right tabular-nums', !c.priceValid && 'border-red-300 dark:border-red-500/50')}
                       />

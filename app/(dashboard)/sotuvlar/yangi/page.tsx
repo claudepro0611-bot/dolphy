@@ -3,6 +3,9 @@
 import { SellerSelect } from '@/components/sales/SellerSelect'
 import { SupplierCell, SupplierLines, supplierFields, supplierMissing, useSaleSuppliers, useSupplierText, type LineSuppliers } from '@/components/sales/SupplierLines'
 import { NumberInput } from '@/components/ui/NumberInput'
+import { sizeLabel } from '@/lib/sizes'
+import { useProductUnits } from '@/lib/useProductUnits'
+import { PayTypePicker, emptySplit, splitFor, type PayType, type SplitText } from '@/components/sales/PayTypePicker'
 // Qo'lda sotuv: a retail sale entered from the back office without the POS
 // (paper receipts, phone orders, backdated sales). Date + time (default now),
 // branch (owner/admin on "All branches" in a multi-branch firm), customer with
@@ -36,7 +39,7 @@ import { useFormDraft } from '@/lib/useFormDraft'
 import { withDefaultPermissions, type Permissions } from '@/lib/permissions'
 import { untypedRpc } from '@/lib/approvals'
 import {
-  MANUAL_SALE_MAX_LINES, MANUAL_SALE_RPC, saleBackdateDays, isManualSaleMissing, lineTotal, manualSaleError, numIn,
+  MANUAL_SALE_MAX_LINES, MANUAL_SALE_RPC, saleBackdateDays, isManualSaleMissing, lineTotal, manualSaleError, numIn, splitMatches,
   parseManualSaleResult, round2, splitItems, type ManualSalePayload, type PaymentSplit,
 } from '@/lib/manual-sale'
 import { SearchSelect } from '@/components/ui/SearchSelect'
@@ -150,7 +153,9 @@ function localIso(date: string, time: string): string {
   return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString()
 }
 
-const variantLabel = (v: Variant) => [v.size, v.color].filter(Boolean).join(' · ')
+const variantLabel = (v: Variant) => [sizeLabel(v.size), v.color].filter(Boolean).join(' · ')
+/** One variant with neither size nor colour (piece goods): nothing to choose. */
+const isPlain = (vs: Variant[]) => vs.length === 1 && !variantLabel(vs[0])
 
 function addDaysYmd(ymd: string, days: number): string {
   const [y, m, d] = ymd.split('-').map(Number)
@@ -189,6 +194,10 @@ export default function ManualSalePage() {
   const [lines, setLines] = useState<Line[]>([])
   const [note, setNote] = useState('')
   const [sellerId, setSellerId] = useState('')
+  const { labelOf: unitOfProduct } = useProductUnits()
+  // Chosen payment type (firms with salePickSellerPay); '' = by the customer: credit, else cash.
+  const [payChoice, setPayChoice] = useState<PayType | ''>('')
+  const [split, setSplit] = useState<SplitText>(emptySplit)
   const [saving, setSaving] = useState(false)
   const [rpcMissing, setRpcMissing] = useState(false)
   const [paramsRead, setParamsRead] = useState(false)
@@ -525,7 +534,7 @@ export default function ManualSalePage() {
     const gross = qtyValid && priceValid ? round2(qty * price) : 0
     const total = qtyValid && priceValid && discValid ? lineTotal(qty, price, disc) : 0
     const over = !!v && (qtyByVariant.get(v.id) ?? 0) > v.stock + (editQtyByVariant.get(v.id) ?? 0)
-    return { ...l, v, p, qty, qtyValid, price, priceValid, disc, discValid, gross, total, over }
+    return { ...l, qtyRaw: l.qty, priceRaw: l.price, v, p, qty, qtyValid, price, priceValid, disc, discValid, gross, total, over }
   })
   const subtotal = round2(computed.reduce((s, c) => s + c.gross, 0))
   const afterLines = round2(computed.reduce((s, c) => s + c.total, 0))
@@ -533,9 +542,12 @@ export default function ManualSalePage() {
   const total = round2(Math.max(0, afterLines))
   // No payment block: a customer's sale goes to their nasiya (when allowed), else cash.
   const usesDebt = !!customer && canDebt
+  const pickPay = !editId && !!shopSettings.retail.salePickSellerPay
+  const creditAllowed = !!customer && canDebt
+  const payType: PayType = payChoice && (payChoice !== 'debt' || creditAllowed) ? payChoice : usesDebt ? 'debt' : 'cash'
   const payNums: PaymentSplit = editSale
     ? editPayment(editSale.tx, total)
-    : usesDebt
+    : pickPay ? splitFor(payType, split, total) : usesDebt
       ? { cash: 0, card: 0, transfer: 0, debt: total }
       : { cash: total, card: 0, transfer: 0, debt: 0 }
 
@@ -549,12 +561,14 @@ export default function ManualSalePage() {
     && computed.length > 0 && computed.length <= MANUAL_SALE_MAX_LINES
     && computed.every(c => !!c.v && c.qtyValid && !c.over && c.priceValid && c.discValid)
     && total > 0 && !(serviceOn && servicesInvalid(services))
+    && (!pickPay || (splitMatches(payNums, total) && (payNums.debt <= 0 || creditAllowed)))
   const invalidReason = valid ? undefined : !canSell ? t('sales.manual.noPermission') : rpcMissing ? t('sales.manual.notAvailable') : missingReason(t, [
     (!date || !time) && t('sales.manual.need.date'),
     isFuture && t('sales.manual.need.futureDate'),
     isTooOld && t('sales.manual.need.tooOld'),
     !branchId && t('sales.manual.need.branch'),
     computed.length === 0 && t('sales.manual.need.lines'),
+    pickPay && total > 0 && !splitMatches(payNums, total) && t('sales.manual.errors.paymentMismatch'),
     computed.length > MANUAL_SALE_MAX_LINES && t('sales.manual.need.tooManyLines'),
     computed.some(c => !c.v) && t('sales.manual.need.size'),
     computed.some(c => !c.qtyValid) && t('sales.manual.need.qty'),
@@ -566,7 +580,7 @@ export default function ManualSalePage() {
   ])
 
   function resetForm() {
-    setDate(localYmd()); setTime(nowHm()); setCustomerId(''); setLines([]); setNote(''); setServices({})
+    setDate(localYmd()); setTime(nowHm()); setCustomerId(''); setLines([]); setNote(''); setServices({}); setPayChoice(''); setSplit(emptySplit)
     setPrefilled(false)
     focusRef.current = '[data-product-search] button'
   }
@@ -697,7 +711,7 @@ export default function ManualSalePage() {
     label: c.phone ? `${c.name} · ${formatPhone(c.phone)}` : c.name,
   }))
   const branchName = branches.find(b => b.id === branchId)?.name ?? ''
-  const debtAfter = balance !== null && usesDebt ? round2(balance + payNums.debt) : null
+  const debtAfter = balance !== null && payNums.debt > 0 ? round2(balance + payNums.debt) : null
 
   return (
     <div className="space-y-3 pb-2">
@@ -820,7 +834,9 @@ export default function ManualSalePage() {
                   <tr key={c.key} className="border-b border-gray-50 dark:border-gray-800/60 last:border-0 align-top">
                     <td className={cn(tdCls, 'min-w-[180px] pt-4 text-gray-900 dark:text-gray-100')}>{c.p?.name ?? '—'}</td>
                     <td className={cn(tdCls, buyPriceOnly ? 'w-[130px]' : 'min-w-[170px]')}>
-                      <select
+                      {c.p && isPlain(c.p.variants) && c.v ? (
+                        <span className="block pt-2 text-sm text-gray-700 dark:text-gray-300">{unitOfProduct(c.productId)}</span>
+                      ) : <select
                         data-line-size={c.key}
                         value={c.variantId}
                         onChange={e => pickSize(c.key, e.target.value)}
@@ -829,10 +845,10 @@ export default function ManualSalePage() {
                         <option value="" disabled>{t('sales.manual.pickSize')}</option>
                         {(c.p?.variants ?? []).map(v => (
                           <option key={v.id} value={v.id} disabled={v.stock <= 0 && v.id !== c.variantId}>
-                            {variantLabel(v)} — {v.stock > 0 ? `${formatQty(v.stock)} ${t('sales.manual.pcs')}` : t('sales.manual.outOfStock')}
+                            {variantLabel(v) || unitOfProduct(c.productId)} — {v.stock > 0 ? `${formatQty(v.stock)} ${t('sales.manual.pcs')}` : t('sales.manual.outOfStock')}
                           </option>
                         ))}
-                      </select>
+                      </select>}
                       {c.over && c.v && (
                         <span className="mt-1 block text-[11px] text-red-600 dark:text-red-400">{t('sales.manual.available')}: {formatQty(c.v.stock)}</span>
                       )}
@@ -841,7 +857,7 @@ export default function ManualSalePage() {
                       <NumberInput
                         data-line-qty={c.key}
                         inputMode="decimal"
-                        value={c.qty}
+                        value={c.qtyRaw}
                         onChange={e => patchLine(c.key, { qty: e.target.value })}
                         className={cn(prodFieldCls, 'text-right tabular-nums', (!c.qtyValid || c.over) && 'border-red-300 dark:border-red-500/50')}
                       />
@@ -864,7 +880,7 @@ export default function ManualSalePage() {
                     <td className={cn(tdCls, 'w-36')}>
                       <NumberInput
                         inputMode="decimal"
-                        value={c.price}
+                        value={c.priceRaw}
                         onChange={e => patchLine(c.key, { price: e.target.value })}
                         className={cn(prodFieldCls, 'text-right tabular-nums', !c.priceValid && 'border-red-300 dark:border-red-500/50')}
                       />
@@ -912,7 +928,12 @@ export default function ManualSalePage() {
       {/* Note + totals */}
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className={cn(prodCardCls, 'p-5')}>
-          {!editId && <SellerSelect value={sellerId} onChange={setSellerId} className="mb-4" />}
+          {!editId && <SellerSelect value={sellerId} onChange={setSellerId} className="mb-4" always={pickPay} />}
+          {pickPay && (
+            <div className="mb-4">
+              <PayTypePicker type={payType} onType={setPayChoice} split={split} onSplit={setSplit} total={total} canDebt={creditAllowed} />
+            </div>
+          )}
           {!editId && saleSuppliers.length > 0 && !supplierCol && (
             <div className="mb-4">
               <SupplierLines suppliers={saleSuppliers} value={lineSuppliers} onChange={setLineSuppliers}

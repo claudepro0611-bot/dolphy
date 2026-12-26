@@ -67,7 +67,8 @@ export const NumberInput = forwardRef<HTMLInputElement, Props>(function NumberIn
   function handleChange(e: ChangeEvent<HTMLInputElement>) {
     const el = e.target
     // ',' -> '.': every parser in the app accepts a dot (Number('1,5') is NaN).
-    let raw = ungroupDigits(el.value).replace(',', '.')
+    // 'ю' / 'б' are the '.' and ',' keys on a Russian keyboard layout.
+    let raw = ungroupDigits(el.value).replace(/[,юЮбБ]/, '.')
     if (!VALID.test(raw)) {
       // Reject the keystroke: put the previous text back.
       el.value = display

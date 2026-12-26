@@ -912,7 +912,7 @@ function DocCard({ command, missing, confidence, refs, lang, onCancel, onClose }
       : priceEmpty || (Number.isFinite(priceRaw) && priceRaw >= 0)
     const available = stock.get(l.itemId)?.qty ?? 0
     const over = needsStock && !!sourceId && qty > available
-    return { ...l, item, qty, priceNum: Number.isFinite(priceRaw) ? round2(priceRaw) : 0, priceEmpty, priceValid, available, over }
+    return { ...l, qtyRaw: l.qty, item, qty, priceNum: Number.isFinite(priceRaw) ? round2(priceRaw) : 0, priceEmpty, priceValid, available, over }
   })
   const total = hasPrice ? round2(computed.reduce((s, c) => s + (c.qty > 0 ? c.qty * c.priceNum : 0), 0)) : 0
   const ids = computed.map(c => c.itemId).filter(Boolean)
@@ -1149,7 +1149,7 @@ function DocCard({ command, missing, confidence, refs, lang, onCancel, onClose }
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <NumberInput inputMode="decimal" value={c.qty} onChange={e => patchLine(c.key, { qty: e.target.value })} placeholder="0" className={cn(prodFieldCls, 'text-right tabular-nums')} />
+                  <NumberInput inputMode="decimal" value={c.qtyRaw} onChange={e => patchLine(c.key, { qty: e.target.value })} placeholder="0" className={cn(prodFieldCls, 'text-right tabular-nums')} />
                   <span className="w-8 shrink-0 text-[12px] text-gray-500 dark:text-gray-400">{unit}</span>
                 </div>
               </div>

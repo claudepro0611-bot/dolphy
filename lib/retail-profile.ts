@@ -67,6 +67,8 @@ export interface RetailConfig {
   customerAktBulk: boolean
   /** Kirim Excel import asks which file column is what (Sana / Yetkazib beruvchi / Tovar / Miqdor / Narx) and which row is the header. Off = columns found by header text. */
   kirimColumnMap: boolean
+  /** Qo'lda sotuv: always show the seller picker and let the payment type be chosen. Off by default. */
+  salePickSellerPay: boolean
   /** Owner / admin may date kirim, chiqim and supplier payments any day back (DB retail_check_doc_date, migration 20261207000001). Off = 31 days. */
   docBackdateUnlimited: boolean
   /**
@@ -87,20 +89,20 @@ export interface RetailConfig {
 export const LOCKED_MENU = ['/dashboard', '/sozlamalar']
 
 export const RETAIL_PRESETS: Record<RetailProfile, Omit<RetailConfig, 'profile' | 'customSizeSets'>> = {
-  clothing: { sizes: true, sizeTypes: ['clothing', 'pants', 'shoe', 'universal'], colors: true, brands: true, countries: true, bottles: false, testers: false, units: false, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, docBackdateUnlimited: false, colorStock: true, hiddenMenu: [] },
-  shoe: { sizes: true, sizeTypes: ['shoe'], colors: true, brands: true, countries: false, bottles: false, testers: false, units: false, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, docBackdateUnlimited: false, colorStock: true, hiddenMenu: [] },
+  clothing: { sizes: true, sizeTypes: ['clothing', 'pants', 'shoe', 'universal'], colors: true, brands: true, countries: true, bottles: false, testers: false, units: false, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, salePickSellerPay: false, docBackdateUnlimited: false, colorStock: true, hiddenMenu: [] },
+  shoe: { sizes: true, sizeTypes: ['shoe'], colors: true, brands: true, countries: false, bottles: false, testers: false, units: false, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, salePickSellerPay: false, docBackdateUnlimited: false, colorStock: true, hiddenMenu: [] },
   // Warehouses are typed clothing/footwear and a perfume counter is usually
   // a single stock point, so the multi-warehouse screens are off by default.
-  perfume: { sizes: true, sizeTypes: ['volume'], colors: false, brands: true, countries: false, bottles: true, testers: true, units: false, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, docBackdateUnlimited: false, colorStock: false, hiddenMenu: ['/omborlar', '/peremeshenie', '/reports/peremeshenie'] },
+  perfume: { sizes: true, sizeTypes: ['volume'], colors: false, brands: true, countries: false, bottles: true, testers: true, units: false, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, salePickSellerPay: false, docBackdateUnlimited: false, colorStock: false, hiddenMenu: ['/omborlar', '/peremeshenie', '/reports/peremeshenie'] },
   // Grocery: sold by the piece / kg / l, no sizes, colors, flakon or testers.
   // No retail screen is size-specific, so every screen a grocery uses (POS,
   // kirim, brak, inventarizatsiya, peremeshenie, suppliers, nasiya, reports)
   // stays on; the size/color inputs inside them are hidden by the toggles.
-  food: { sizes: false, sizeTypes: ['universal'], colors: false, brands: false, countries: false, bottles: false, testers: false, units: true, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, docBackdateUnlimited: false, colorStock: false, hiddenMenu: [] },
+  food: { sizes: false, sizeTypes: ['universal'], colors: false, brands: false, countries: false, bottles: false, testers: false, units: true, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, salePickSellerPay: false, docBackdateUnlimited: false, colorStock: false, hiddenMenu: [] },
   // Kafel / keramogranit: format grid (60x60 ...) as size, color = dizayn/rang,
   // brand = fabrika, country of origin, sold per m² with korobka packing.
-  tile: { sizes: true, sizeTypes: ['tile'], colors: true, brands: true, countries: true, bottles: false, testers: false, units: true, packs: true, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, docBackdateUnlimited: false, colorStock: false, hiddenMenu: [] },
-  mixed: { sizes: true, sizeTypes: [...ALL_SIZE_TYPES], colors: true, brands: true, countries: false, bottles: true, testers: true, units: true, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, docBackdateUnlimited: false, colorStock: false, hiddenMenu: [] },
+  tile: { sizes: true, sizeTypes: ['tile'], colors: true, brands: true, countries: true, bottles: false, testers: false, units: true, packs: true, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, salePickSellerPay: false, docBackdateUnlimited: false, colorStock: false, hiddenMenu: [] },
+  mixed: { sizes: true, sizeTypes: [...ALL_SIZE_TYPES], colors: true, brands: true, countries: false, bottles: true, testers: true, units: true, packs: false, expiry: false, fatBatches: false, aktDetailedXlsx: false, supplierAktXlsx: false, customerAktBulk: false, kirimColumnMap: false, salePickSellerPay: false, docBackdateUnlimited: false, colorStock: false, hiddenMenu: [] },
 }
 
 export function presetConfig(profile: RetailProfile): RetailConfig {
@@ -169,6 +171,7 @@ export function resolveRetailConfig(raw: unknown): RetailConfig {
     supplierAktXlsx: typeof r.supplierAktXlsx === 'boolean' ? r.supplierAktXlsx : base.supplierAktXlsx,
     customerAktBulk: typeof r.customerAktBulk === 'boolean' ? r.customerAktBulk : base.customerAktBulk,
     kirimColumnMap: typeof r.kirimColumnMap === 'boolean' ? r.kirimColumnMap : base.kirimColumnMap,
+    salePickSellerPay: typeof r.salePickSellerPay === 'boolean' ? r.salePickSellerPay : base.salePickSellerPay,
     docBackdateUnlimited: typeof r.docBackdateUnlimited === 'boolean' ? r.docBackdateUnlimited : base.docBackdateUnlimited,
     colorStock: typeof r.colorStock === 'boolean' ? r.colorStock : base.colorStock,
     hiddenMenu: Array.isArray(r.hiddenMenu)

@@ -159,6 +159,15 @@ export default function BulkKirimPage() {
   const sizeOf = (productId: string, raw: string) => resolveSize(raw, variantSizes.get(productId) ?? [])
   const colorOf = (productId: string, raw: string) => resolveColor(raw, productById.get(productId)?.colors ?? [])
 
+  // A tile shop's piece goods (dona, not m2) have no tile format: the size may stay
+  // empty (saved as NO_SIZE) unless the product already has sized variants.
+  const sizeRequired = (productId: string) => {
+    if (!sizesOn) return false
+    const p = productById.get(productId)
+    if (!p || p.unit === 'm2' || (variantSizes.get(productId) ?? []).length > 0) return true
+    return effectiveSizeType(settings.retail, p.sizeType, groupSizeTypes.get(p.category) ?? null) !== 'tile'
+  }
+
   // Dilbah model: an empty purchase price takes the supplier's price list
   // (so'm, USD lists at the document date's rate). Keyed by price list id.
   const [listPrices, setListPrices] = useState<Map<string, Map<string, number>>>(new Map())
@@ -192,7 +201,8 @@ export default function BulkKirimPage() {
     if (g.options.length > 0) { patchGroup(gk, { productId, rawProduct: undefined }); return }
     const o = emptyOpt()
     patchGroup(gk, { productId, rawProduct: undefined, options: [o] })
-    setFocus({ kind: 'opt', key: o.key, field: firstField(false) })
+    const first = firstField(false)
+    setFocus({ kind: 'opt', key: o.key, field: first === 'size' && !sizeRequired(productId) ? 'qty' : first })
   }
 
   function addOption(gk: string) {
@@ -228,13 +238,13 @@ export default function BulkKirimPage() {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
     e.preventDefault()
     // A colour just typed is not an empty option yet (Enter moves on to the size).
-    if (isBlank(o) && (field !== 'color' || !o.color.trim())) {
+    if (isBlank(o) && (field !== 'color' || !o.color.trim()) && !(field === 'size' && !sizeRequired(g.productId))) {
       if (g.options.length > 1) removeOption(g.key, o.key)
       addGroup()
       return
     }
     if (field === 'color' || field === 'size') {
-      const next: Field = field === 'color' && sizesOn ? 'size' : 'qty'
+      const next: Field = field === 'color' && sizeRequired(g.productId) ? 'size' : 'qty'
       setFocus({ kind: 'opt', key: o.key, field: next })
       return
     }
@@ -249,7 +259,7 @@ export default function BulkKirimPage() {
       const buy = o.buy.trim() === '' ? listBuyOf(g.supplierId, g.productId) ?? 0 : num(o.buy)
       const sell = o.sell.trim() === '' ? null : num(o.sell)
       const bad: Partial<Record<Field, string>> = {}
-      if (sizesOn && !o.size.trim()) bad.size = t('bulkKirim.err.size')
+      if (sizeRequired(g.productId) && !o.size.trim()) bad.size = t('bulkKirim.err.size')
       if (!Number.isFinite(qty) || qty <= 0) bad.qty = t('bulkKirim.err.qty')
       if (!Number.isFinite(buy) || buy < 0) bad.buy = t('bulkKirim.err.buy')
       if (sell !== null && (!Number.isFinite(sell) || sell < 0)) bad.sell = t('bulkKirim.err.sell')
@@ -451,7 +461,7 @@ export default function BulkKirimPage() {
       const sup = suppliers.find(s => s.id === g.supplierId)
       return {
         product_id: p.id, product_name: p.name, category: p.category,
-        size: sizesOn ? sizeOf(p.id, o.size) : NO_SIZE, color: colorsOn ? colorOf(p.id, o.color) : '',
+        size: (sizesOn && sizeOf(p.id, o.size)) || NO_SIZE, color: colorsOn ? colorOf(p.id, o.color) : '',
         quantity: Math.round(qty * 1000) / 1000, purchase_price: buy, selling_price: sell,
         warehouse_id: warehouseId,
         supplier: entryType === 'opening' ? '' : sup?.name ?? '',
@@ -471,7 +481,7 @@ export default function BulkKirimPage() {
       const { data: sizeRows } = await supabase.from('product_sizes').select('id, product_id, size, color, barcode')
         .eq('warehouse_id', warehouseId).in('product_id', ids)
       for (const l of withBarcode) {
-        const size = sizesOn ? sizeOf(l.g.productId, l.o.size) : NO_SIZE
+        const size = (sizesOn && sizeOf(l.g.productId, l.o.size)) || NO_SIZE
         const color = colorsOn ? colorOf(l.g.productId, l.o.color) : ''
         const ps = (sizeRows ?? []).find(x => x.product_id === l.g.productId && x.size === size && (x.color ?? '') === color)
         if (!ps || ps.barcode === l.o.barcode.trim()) { if (!ps) barcodeErrors++; continue }
@@ -622,7 +632,7 @@ export default function BulkKirimPage() {
                   <div className="hidden gap-2 px-1 text-[11.5px] font-medium text-gray-400 dark:text-gray-500 md:grid" style={{ gridTemplateColumns: optCols }}>
                     <span />
                     {colorsOn && <span>{t('bulkKirim.col.color')}</span>}
-                    {sizesOn && <span>{t('bulkKirim.col.size')} *</span>}
+                    {sizesOn && <span>{t('bulkKirim.col.size')}{groups.some(g => !g.productId || sizeRequired(g.productId)) ? ' *' : ''}</span>}
                     <span>{t('bulkKirim.col.qty')} *</span>
                     <span>{t('bulkKirim.col.buy')}</span>
                     <span>{t('bulkKirim.col.sell')}</span>
@@ -660,7 +670,7 @@ export default function BulkKirimPage() {
                           )}
                           {sizesOn && (
                             <label className="block">
-                              <span className={lbl}>{t('bulkKirim.col.size')} *</span>
+                              <span className={lbl}>{t('bulkKirim.col.size')}{sizeRequired(g.productId) ? ' *' : ''}</span>
                               <OptionCombo options={sizeList} onPick={v => patchOpt(g.key, o.key, { size: v })} {...inp('size')} />
                             </label>
                           )}
